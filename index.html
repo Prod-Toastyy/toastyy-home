@@ -1,372 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>toastyy</title>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2575.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000; min-height: 14.0px}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px Menlo; -webkit-text-stroke: #000000}
+    p.p3 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; color: #0000e9; -webkit-text-stroke: #0000e3}
+    p.p4 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000}
+    p.p5 {margin: 0.0px 0.0px 0.0px 0.0px; font: 11.0px Times; -webkit-text-stroke: #000000; background-color: #ffffff}
+    p.p6 {margin: 0.0px 0.0px 0.0px 0.0px; font: 11.0px 'Helvetica Neue'; -webkit-text-stroke: #000000; min-height: 12.0px}
+    span.s1 {font-kerning: none}
+    span.s2 {text-decoration: underline ; font-kerning: none}
+    span.s3 {font-kerning: none; color: #0000e3; -webkit-text-stroke: 0px #000000}
+    span.s4 {text-decoration: underline ; font-kerning: none; color: #0000e9; -webkit-text-stroke: 0px #0000e3}
+    span.s5 {font: 11.0px 'Helvetica Neue'; font-kerning: none}
+    span.s6 {font-kerning: none; background-color: #ffffff}
+  </style>
 </head>
-<body data-theme="amber-crt">
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
-  <div class="crt-overlay" aria-hidden="true"></div>
-
-  <main class="wrap">
-    <pre class="ascii-logo" aria-label="toastyy">::::::::::: ::::::::      :::      :::::::: ::::::::::: :::   ::: :::   ::: 
-    :+:    :+:    :+:   :+: :+:   :+:    :+:    :+:     :+:   :+: :+:   :+: 
-    +:+    +:+    +:+  +:+   +:+  +:+           +:+      +:+ +:+   +:+ +:+  
-    +#+    +#+    +:+ +#++:++#++: +#++:++#++    +#+       +#++:     +#++:   
-    +#+    +#+    +#+ +#+     +#+        +#+    +#+        +#+       +#+    
-    #+#    #+#    #+# #+#     #+# #+#    #+#    #+#        #+#       #+#    
-    ###     ########  ###     ###  ########     ###        ###       ###</pre>
-
-    <nav class="links" aria-label="Games">
-      <a href="pretzels/">Pete's Pretzels</a>
-      <a href="fishing/">Fly Fishing Game</a>
-    </nav>
-  </main>
-
-  <div class="theme-picker">
-    <label for="theme-select" class="sr-only">Theme</label>
-    <select id="theme-select" aria-label="Theme">
-      <option value="amber-crt">Amber CRT (Stars)</option>
-      <option value="midnight-meteors">Midnight Meteors (Shooting Stars)</option>
-      <option value="deep-tide">Deep Tide (Waves)</option>
-      <option value="cloud-drift">Cloud Drift (Clouds)</option>
-      <option value="phosphor-green">Phosphor Green (CRT + Stars)</option>
-      <option value="synth-sunset">Synth Sunset (Meteors + Waves)</option>
-      <option value="frost-sky">Frost Sky (Clouds + Stars)</option>
-      <option value="abyss-crt">Abyss CRT (Waves + Stars)</option>
-      <option value="velvet-eclipse">Velvet Eclipse (Shooting Stars)</option>
-      <option value="storm-cloud">Storm Cloud (Waves + Clouds)</option>
-    </select>
-  </div>
-
-  <script>
-    const THEMES = {
-      "amber-crt": {
-        bg: "#14110f",
-        fg: "#f3e9dc",
-        accent: "#e89f48",
-        border: "#5c4c40",
-        crtOpacity: 0.35,
-        scene: "stars",
-        sparkle: "#ffd28a",
-        streak: "#ffbe6b",
-        wave1: "rgba(232, 159, 72, 0.22)",
-        wave2: "rgba(232, 159, 72, 0.12)",
-        cloud: "rgba(243, 233, 220, 0.12)"
-      },
-      "midnight-meteors": {
-        bg: "#090c18",
-        fg: "#e6eeff",
-        accent: "#7aa2ff",
-        border: "#2a395c",
-        crtOpacity: 0.25,
-        scene: "meteors",
-        sparkle: "#cfe0ff",
-        streak: "#8ab4ff",
-        wave1: "rgba(122, 162, 255, 0.2)",
-        wave2: "rgba(122, 162, 255, 0.1)",
-        cloud: "rgba(180, 200, 255, 0.12)"
-      },
-      "deep-tide": {
-        bg: "#07161c",
-        fg: "#dcf6ff",
-        accent: "#38d6e8",
-        border: "#1d4c5c",
-        crtOpacity: 0.28,
-        scene: "waves",
-        sparkle: "#9ef2ff",
-        streak: "#5ce1f0",
-        wave1: "rgba(56, 214, 232, 0.28)",
-        wave2: "rgba(33, 150, 175, 0.2)",
-        cloud: "rgba(180, 235, 248, 0.12)"
-      },
-      "cloud-drift": {
-        bg: "#141923",
-        fg: "#f2f6fc",
-        accent: "#9bb8e8",
-        border: "#364359",
-        crtOpacity: 0.2,
-        scene: "clouds",
-        sparkle: "#ffffff",
-        streak: "#d9e7ff",
-        wave1: "rgba(155, 184, 232, 0.18)",
-        wave2: "rgba(155, 184, 232, 0.1)",
-        cloud: "rgba(235, 242, 255, 0.18)"
-      },
-      "phosphor-green": {
-        bg: "#07120a",
-        fg: "#d8ffe0",
-        accent: "#4be876",
-        border: "#1e4d2b",
-        crtOpacity: 0.45,
-        scene: "stars",
-        sparkle: "#9effb8",
-        streak: "#59f282",
-        wave1: "rgba(75, 232, 118, 0.22)",
-        wave2: "rgba(75, 232, 118, 0.12)",
-        cloud: "rgba(180, 255, 200, 0.12)"
-      },
-      "synth-sunset": {
-        bg: "#190c1c",
-        fg: "#ffe8f3",
-        accent: "#ff6ec7",
-        border: "#592647",
-        crtOpacity: 0.32,
-        scene: "meteors-waves",
-        sparkle: "#ffbee6",
-        streak: "#ff85d0",
-        wave1: "rgba(255, 110, 199, 0.25)",
-        wave2: "rgba(156, 92, 255, 0.18)",
-        cloud: "rgba(255, 190, 230, 0.14)"
-      },
-      "frost-sky": {
-        bg: "#0d1824",
-        fg: "#eaf6ff",
-        accent: "#8be0ff",
-        border: "#294961",
-        crtOpacity: 0.18,
-        scene: "clouds-stars",
-        sparkle: "#ffffff",
-        streak: "#b8ecff",
-        wave1: "rgba(139, 224, 255, 0.2)",
-        wave2: "rgba(139, 224, 255, 0.1)",
-        cloud: "rgba(220, 244, 255, 0.2)"
-      },
-      "abyss-crt": {
-        bg: "#080d1a",
-        fg: "#e2ecff",
-        accent: "#5899ff",
-        border: "#223961",
-        crtOpacity: 0.4,
-        scene: "waves-stars",
-        sparkle: "#b8d4ff",
-        streak: "#7cb0ff",
-        wave1: "rgba(88, 153, 255, 0.26)",
-        wave2: "rgba(56, 214, 232, 0.16)",
-        cloud: "rgba(180, 210, 255, 0.12)"
-      },
-      "velvet-eclipse": {
-        bg: "#120b18",
-        fg: "#f4e8ff",
-        accent: "#c07aff",
-        border: "#462b61",
-        crtOpacity: 0.3,
-        scene: "meteors",
-        sparkle: "#e7c9ff",
-        streak: "#cf99ff",
-        wave1: "rgba(192, 122, 255, 0.2)",
-        wave2: "rgba(192, 122, 255, 0.1)",
-        cloud: "rgba(220, 190, 255, 0.12)"
-      },
-      "storm-cloud": {
-        bg: "#10141a",
-        fg: "#e5ecf5",
-        accent: "#7a94b8",
-        border: "#2e3947",
-        crtOpacity: 0.25,
-        scene: "waves-clouds",
-        sparkle: "#d0deed",
-        streak: "#9ab2d1",
-        wave1: "rgba(122, 148, 184, 0.28)",
-        wave2: "rgba(84, 108, 140, 0.18)",
-        cloud: "rgba(185, 200, 220, 0.18)"
-      }
-    };
-
-    const selectEl = document.getElementById("theme-select");
-    const root = document.documentElement;
-    let activeTheme = THEMES[selectEl.value];
-
-    function applyTheme(key) {
-      const t = THEMES[key] || THEMES["amber-crt"];
-      activeTheme = t;
-      document.body.dataset.theme = key;
-      root.style.setProperty("--bg", t.bg);
-      root.style.setProperty("--fg", t.fg);
-      root.style.setProperty("--accent", t.accent);
-      root.style.setProperty("--border", t.border);
-      root.style.setProperty("--crt-opacity", t.crtOpacity);
-    }
-
-    selectEl.addEventListener("change", () => applyTheme(selectEl.value));
-    applyTheme(selectEl.value);
-
-    const canvas = document.getElementById("bg-canvas");
-    const ctx = canvas.getContext("2d");
-    let width = 0;
-    let height = 0;
-
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", resize);
-    resize();
-
-    const stars = Array.from({ length: 85 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: Math.random() * 1.8 + 0.6,
-      phase: Math.random() * Math.PI * 2,
-      speed: Math.random() * 0.04 + 0.015
-    }));
-
-    const meteors = [];
-    let meteorTimer = 0;
-
-    function spawnMeteor() {
-      meteors.push({
-        x: Math.random() * width * 0.9 + width * 0.05,
-        y: Math.random() * height * 0.45,
-        vx: -(Math.random() * 5 + 5),
-        vy: Math.random() * 2.5 + 2.2,
-        len: Math.random() * 55 + 35,
-        life: 1,
-        decay: Math.random() * 0.018 + 0.014
-      });
-    }
-
-    const clouds = Array.from({ length: 7 }, (_, i) => ({
-      x: (i / 7) * 1.2 - 0.1,
-      y: 0.14 + (i % 3) * 0.18,
-      scale: 0.75 + (i % 4) * 0.25,
-      speed: 0.00012 + (i % 3) * 0.00006
-    }));
-
-    let time = 0;
-
-    function drawStars() {
-      for (const s of stars) {
-        s.phase += s.speed;
-        const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(s.phase));
-        const px = s.x * width;
-        const py = s.y * height;
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = activeTheme.sparkle;
-        ctx.beginPath();
-        ctx.arc(px, py, s.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (s.r > 1.5 && alpha > 0.75) {
-          const arm = s.r * 2.6;
-          ctx.strokeStyle = activeTheme.sparkle;
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(px - arm, py);
-          ctx.lineTo(px + arm, py);
-          ctx.moveTo(px, py - arm);
-          ctx.lineTo(px, py + arm);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-
-    function drawMeteors() {
-      meteorTimer++;
-      if (meteorTimer % 42 === 0 && meteors.length < 6) {
-        spawnMeteor();
-      }
-
-      for (let i = meteors.length - 1; i >= 0; i--) {
-        const m = meteors[i];
-        m.x += m.vx;
-        m.y += m.vy;
-        m.life -= m.decay;
-
-        if (m.life <= 0 || m.x < -120 || m.y > height + 120) {
-          meteors.splice(i, 1);
-          continue;
-        }
-
-        const tailX = m.x - m.vx * (m.len / 7);
-        const tailY = m.y - m.vy * (m.len / 7);
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, m.life);
-        const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-        grad.addColorStop(0, activeTheme.sparkle);
-        grad.addColorStop(1, "transparent");
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(m.x, m.y);
-        ctx.lineTo(tailX, tailY);
-        ctx.stroke();
-
-        ctx.fillStyle = activeTheme.sparkle;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function drawWaves() {
-      const layers = [
-        { baseY: height * 0.78, amp: 18, freq: 0.008, speed: 0.025, color: activeTheme.wave1 },
-        { baseY: height * 0.86, amp: 14, freq: 0.012, speed: -0.018, color: activeTheme.wave2 }
-      ];
-
-      for (const w of layers) {
-        ctx.save();
-        ctx.fillStyle = w.color;
-        ctx.beginPath();
-        ctx.moveTo(0, height);
-        for (let x = 0; x <= width + 16; x += 16) {
-          const y = w.baseY + Math.sin(x * w.freq + time * w.speed) * w.amp;
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(width, height);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function drawClouds() {
-      for (const c of clouds) {
-        c.x += c.speed;
-        if (c.x > 1.25) c.x = -0.25;
-
-        const cx = c.x * width;
-        const cy = c.y * height;
-        const r = 26 * c.scale;
-
-        ctx.save();
-        ctx.fillStyle = activeTheme.cloud;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.arc(cx + r * 0.9, cy - r * 0.2, r * 1.15, 0, Math.PI * 2);
-        ctx.arc(cx + r * 1.9, cy, r * 0.9, 0, Math.PI * 2);
-        ctx.arc(cx + r * 0.95, cy + r * 0.35, r * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function loop() {
-      time++;
-      ctx.clearRect(0, 0, width, height);
-
-      const scene = activeTheme.scene;
-      if (scene === "stars" || scene.includes("stars")) drawStars();
-      if (scene === "meteors" || scene.includes("meteors")) drawMeteors();
-      if (scene === "clouds" || scene.includes("clouds")) drawClouds();
-      if (scene === "waves" || scene.includes("waves")) drawWaves();
-
-      requestAnimationFrame(loop);
-    }
-
-    loop();
-  </script>
+<body>
+<p class="p1"><span class="s1"></span><br></p>
+<p class="p2"><span class="s1">::::::::::: ::::::::<span class="Apple-converted-space">      </span>:::<span class="Apple-converted-space">      </span>:::::::: ::::::::::: ::: <span class="Apple-converted-space">  </span>::: ::: <span class="Apple-converted-space">  </span>:::<span class="Apple-converted-space"> </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>:+:<span class="Apple-converted-space">    </span>:+:<span class="Apple-converted-space">    </span>:+: <span class="Apple-converted-space">  </span>:+: :+: <span class="Apple-converted-space">  </span>:+:<span class="Apple-converted-space">    </span>:+:<span class="Apple-converted-space">    </span>:+: <span class="Apple-converted-space">    </span>:+: <span class="Apple-converted-space">  </span>:+: :+: <span class="Apple-converted-space">  </span>:+:<span class="Apple-converted-space"> </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>+:+<span class="Apple-converted-space">    </span>+:+<span class="Apple-converted-space">    </span>+:+<span class="Apple-converted-space">  </span>+:+ <span class="Apple-converted-space">  </span>+:+<span class="Apple-converted-space">  </span>+:+ <span class="Apple-converted-space">          </span>+:+<span class="Apple-converted-space">      </span>+:+ +:+ <span class="Apple-converted-space">  </span>+:+ +:+ <span class="Apple-converted-space"> </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">    </span>+:+ +#++:++#++: +#++:++#++<span class="Apple-converted-space">    </span>+#+ <span class="Apple-converted-space">      </span>+#++: <span class="Apple-converted-space">    </span>+#++:<span class="Apple-converted-space">   </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">    </span>+#+ +#+ <span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">        </span>+#+<span class="Apple-converted-space">    </span>+#+<span class="Apple-converted-space">        </span>+#+ <span class="Apple-converted-space">      </span>+#+ <span class="Apple-converted-space">   </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>#+#<span class="Apple-converted-space">    </span>#+#<span class="Apple-converted-space">    </span>#+# #+# <span class="Apple-converted-space">    </span>#+# #+#<span class="Apple-converted-space">    </span>#+#<span class="Apple-converted-space">    </span>#+#<span class="Apple-converted-space">        </span>#+# <span class="Apple-converted-space">      </span>#+# <span class="Apple-converted-space">   </span></span></p>
+<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span>### <span class="Apple-converted-space">    </span>########<span class="Apple-converted-space">  </span>### <span class="Apple-converted-space">    </span>###<span class="Apple-converted-space">  </span>######## <span class="Apple-converted-space">    </span>###<span class="Apple-converted-space">        </span>### <span class="Apple-converted-space">      </span>###</span></p>
+<p class="p3"><span class="s2"><a href="https://prod-toastyy.github.io/petes-pretzels/">Pete's Pretzels</a></span><span class="s3"> <a href="file:///Users/toast-mac/Desktop/tstyy%20site/fishing/"><span class="s4">Fly Fishing Game</span></a></span></p>
+<p class="p4"><span class="s1">Theme</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Amber CRT (Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Midnight Meteors (Shooting Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Deep Tide (Waves)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Cloud Drift (Clouds)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Phosphor Green (CRT + Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Synth Sunset (Meteors + Waves)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Frost Sky (Clouds + Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Abyss CRT (Waves + Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Velvet Eclipse (Shooting Stars)</span></p>
+<p class="p5"><span class="s5"><span class="Apple-converted-space">      </span></span><span class="s1">Storm Cloud (Waves + Clouds)</span></p>
+<p class="p6"><span class="s6"><span class="Apple-converted-space">    </span></span></p>
 </body>
 </html>
