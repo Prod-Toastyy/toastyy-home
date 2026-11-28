@@ -21,6 +21,178 @@
       align-items: center;
       gap: 28px;
       margin: 0 auto;
+      flex-wrap: wrap;
+    }
+
+    .links > a,
+    .links > button.nav-link-btn,
+    .games-dropbtn {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 0 0 2px 0;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 16px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .links > a:hover,
+    .links > button.nav-link-btn:hover,
+    .games-dropdown:hover .games-dropbtn,
+    .games-dropdown:focus-within .games-dropbtn {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Hover dropdown for Games */
+    .games-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .games-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding-top: 8px;
+      min-width: 210px;
+      z-index: 8;
+    }
+
+    .games-dropdown:hover .games-dropdown-menu,
+    .games-dropdown:focus-within .games-dropdown-menu {
+      display: block;
+    }
+
+    .games-dropdown-box {
+      background: color-mix(in srgb, var(--bg) 92%, #000000 8%);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .games-dropdown-box a,
+    .games-dropdown-box span.future-game-item {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 13.5px;
+      text-align: left;
+      text-decoration: none;
+      border-bottom: none;
+    }
+
+    .games-dropdown-box a {
+      color: var(--fg);
+    }
+
+    .games-dropdown-box a:hover {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+    }
+
+    .games-dropdown-box span.future-game-item {
+      color: var(--fg);
+      opacity: 0.6;
+      font-size: 12px;
+      cursor: default;
+    }
+
+    /* Info Pop-Up Card */
+    .toast-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.72);
+    }
+
+    .toast-modal-backdrop.open {
+      display: grid;
+    }
+
+    .toast-modal-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px 22px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--bg) 92%, #000000 8%);
+      border: 1px solid var(--accent);
+      color: var(--fg);
+      text-align: left;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.7);
+    }
+
+    .toast-modal-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--crt-opacity, 0.35);
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.38) 3px,
+        rgba(0, 0, 0, 0.38) 4px
+      );
+    }
+
+    .toast-modal-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 14px;
+    }
+
+    .toast-modal-body {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .toast-modal-body a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--bg) 78%, #000000 22%);
+    }
+
+    .info-label {
+      color: var(--accent);
+      font-size: 11.5px;
     }
 
     #toast-music-wrap {
@@ -306,11 +478,48 @@
     ###     ########  ###     ###  ########     ###        ###       ###    
     </pre>
 
-    <nav class="links" aria-label="Projects">
-      <a href="https://prod-toastyy.github.io/petes-pretzels/">Pete's Pretzels</a>
-      <a href="https://prod-toastyy.github.io/fly-fishing/">Fly Fishing</a>
+    <nav class="links" aria-label="Main Menu">
+      <a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener noreferrer">My Music</a>
+
+      <div class="games-dropdown">
+        <button type="button" class="games-dropbtn" aria-haspopup="true">Games ▾</button>
+        <div class="games-dropdown-menu" role="menu">
+          <div class="games-dropdown-box">
+            <a href="https://pretzels.toastyy.art" target="_blank" rel="noopener noreferrer">Pete's Pretzels</a>
+            <a href="https://fishing.toastyy.art" target="_blank" rel="noopener noreferrer">Fly Fishing</a>
+            <span class="future-game-item">More Games — Coming Soon</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-open-info" class="nav-link-btn">Info</button>
     </nav>
   </main>
+
+  <!-- Info Pop-Up Card -->
+  <div id="toast-info-modal" class="toast-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+    <div class="toast-modal-card">
+      <div class="toast-modal-head">
+        <span id="info-modal-title">INFO — TOASTYY</span>
+        <button type="button" id="btn-close-info" class="toast-btn">Close</button>
+      </div>
+      <div class="toast-modal-body">
+        <p>Beats, tracks, and browser games by Toastyy.</p>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <a href="mailto:contact@toastyy.art">contact@toastyy.art</a>
+        </div>
+        <div class="info-row">
+          <span class="info-label">SoundCloud</span>
+          <a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener noreferrer">soundcloud.com/cheftoasty</a>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Games</span>
+          <span>pretzels.toastyy.art • fishing.toastyy.art</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="toast-music-wrap" aria-label="My Music Player">
     <div id="toast-music-drawer">
@@ -363,6 +572,24 @@
   </div>
 
   <script>
+    (() => {
+      const modal = document.getElementById("toast-info-modal");
+      const openBtn = document.getElementById("btn-open-info");
+      const closeBtn = document.getElementById("btn-close-info");
+      if (!modal || !openBtn || !closeBtn) return;
+
+      openBtn.addEventListener("click", () => modal.classList.add("open"));
+      closeBtn.addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("open")) {
+          modal.classList.remove("open");
+        }
+      });
+    })();
+
     const THEMES = {
       "amber-crt": {
         bg: "#14110f", fg: "#f3e9dc", accent: "#e89f48", border: "#5c4c40", crt: 0.38,
@@ -546,7 +773,6 @@
     applyTheme(saved);
     requestAnimationFrame(draw);
 
-    // Real Web Audio bass-hit & RMS loudness meter (skips file:// so local playback never mutes)
     const toastAudioMeter = {
       audioEl: null,
       actx: null,
@@ -616,7 +842,6 @@
           this.analyser.getByteFrequencyData(this.freqData);
           this.analyser.getByteTimeDomainData(this.timeData);
 
-          // Low-end bass bins (~20 Hz - 160 Hz) with a hit gate so it only bounces when bass hits
           const bassBins = Math.max(3, Math.floor(this.freqData.length * 0.07));
           let bassSum = 0;
           for (let i = 0; i < bassBins; i++) {
@@ -629,7 +854,6 @@
             : 0;
           const bassHit = Math.pow(gatedBass, 1.4) * vol;
 
-          // Instantaneous overall loudness (RMS of waveform at this exact moment)
           let sqSum = 0;
           for (let i = 0; i < this.timeData.length; i++) {
             const centered = (this.timeData[i] - 128) / 128;
@@ -641,7 +865,6 @@
           return { bassHit, loudness, playing: true };
         }
 
-        // No fake dance if Web Audio isn't active
         return { bassHit: 0, loudness: 0, playing: true };
       }
     };
@@ -718,13 +941,11 @@
 
         logoEl.classList.add("is-audio-active");
 
-        // TOASTYY only bounces when bass actually hits
         const dy = (-bassHit * 10).toFixed(2);
         const dx = bassHit > 0.02 ? ((Math.random() * 2 - 1) * bassHit * 3.5).toFixed(2) : "0";
         const sx = (1 + bassHit * 0.05).toFixed(3);
         const sy = (1 - bassHit * 0.02).toFixed(3);
 
-        // Glow directly from instantaneous overall loudness
         const logoGlow = (6 + loudness * 44).toFixed(1);
         const logoSpread = (10 + loudness * 70).toFixed(1);
         const logoBloom = (loudness * 14).toFixed(1);
@@ -737,7 +958,6 @@
         logoEl.style.setProperty("--fx-spread", logoSpread + "px");
         logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
 
-        // Stationary music pill: glow reacts to loudness only, zero bounce
         if (pillEl) {
           const pillGlowA = (8 + loudness * 40).toFixed(1);
           const pillGlowB = (14 + loudness * 64).toFixed(1);
@@ -745,7 +965,6 @@
           pillEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
         }
 
-        // Keep glyphs swapping while music is playing
         const sparkInterval = Math.max(70, 260 - loudness * 160);
         if (now - lastSparkTime >= sparkInterval) {
           lastSparkTime = now;
