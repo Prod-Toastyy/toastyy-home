@@ -20,7 +20,7 @@
     }
 
     #toast-ascii-logo {
-      margin-top: 24px;
+      margin-top: clamp(54px, 11vh, 115px);
     }
 
     .links {
@@ -207,8 +207,8 @@
 
     /* Compact 2000s Pocket MP3 Player with Theme-Reactive Blue LCD */
     #toast-music-wrap {
-      --pill-glow-a: 8px;
-      --pill-glow-b: 14px;
+      --pill-glow-a: 6px;
+      --pill-glow-b: 10px;
       --lcd-top: color-mix(in srgb, #1b5ca8 62%, var(--accent) 38%);
       --lcd-mid: color-mix(in srgb, #13488a 68%, var(--accent) 32%);
       --lcd-bot: color-mix(in srgb, #0b2d5c 72%, var(--bg) 28%);
@@ -234,8 +234,8 @@
       will-change: box-shadow;
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 0 var(--pill-glow-a) color-mix(in srgb, var(--accent) 36%, transparent),
-        0 0 var(--pill-glow-b) color-mix(in srgb, #2480e0 22%, var(--accent) 18%),
+        0 0 var(--pill-glow-a) color-mix(in srgb, var(--accent) 28%, transparent),
+        0 0 var(--pill-glow-b) color-mix(in srgb, #2480e0 18%, var(--accent) 14%),
         0 7px 18px rgba(0, 0, 0, 0.62);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
@@ -253,7 +253,7 @@
       background: linear-gradient(180deg, var(--lcd-top) 0%, var(--lcd-mid) 55%, var(--lcd-bot) 100%);
       border: 1px solid var(--lcd-border);
       box-shadow:
-        inset 0 0 12px color-mix(in srgb, #84ceff 45%, var(--accent) 35%),
+        inset 0 0 10px color-mix(in srgb, #84ceff 36%, var(--accent) 28%),
         inset 0 1px 2px rgba(255, 255, 255, 0.25);
       display: flex;
       flex-direction: column;
@@ -363,7 +363,7 @@
       border-radius: 50%;
       background: var(--lcd-bar);
       border: 1.5px solid #ffffff;
-      box-shadow: 0 0 8px rgba(155, 224, 255, 0.8);
+      box-shadow: 0 0 6px rgba(155, 224, 255, 0.55);
       pointer-events: none;
     }
 
@@ -405,7 +405,7 @@
     .fx-knob-dial:hover,
     .fx-knob-dial.is-dragging {
       border-color: #ffffff;
-      box-shadow: 0 0 8px rgba(155, 224, 255, 0.55);
+      box-shadow: 0 0 6px rgba(155, 224, 255, 0.4);
     }
 
     .fx-knob-dial::after {
@@ -502,7 +502,7 @@
       font-weight: 700;
       line-height: 1.2;
       color: var(--lcd-ink);
-      text-shadow: 0 0 6px color-mix(in srgb, #ade0ff 45%, var(--accent) 30%);
+      text-shadow: 0 0 4px color-mix(in srgb, #ade0ff 30%, var(--accent) 20%);
     }
 
     #toast-now-playing {
@@ -615,26 +615,26 @@
       0%, 100% {
         transform: translate3d(0px, 0px, 0);
         text-shadow:
-          0 0 12px color-mix(in srgb, var(--accent) 42%, transparent),
-          0 0 24px color-mix(in srgb, var(--fg) 14%, transparent);
+          0 0 7px color-mix(in srgb, var(--accent) 26%, transparent),
+          0 0 14px color-mix(in srgb, var(--fg) 8%, transparent);
       }
       25% {
-        transform: translate3d(-1.5px, -1px, 0);
+        transform: translate3d(-0.75px, -0.5px, 0);
         text-shadow:
-          0 0 18px color-mix(in srgb, var(--accent) 70%, transparent),
-          2px 0 12px color-mix(in srgb, var(--fg) 38%, transparent);
+          0 0 10px color-mix(in srgb, var(--accent) 42%, transparent),
+          1px 0 8px color-mix(in srgb, var(--fg) 18%, transparent);
       }
       50% {
-        transform: translate3d(1.5px, 1px, 0);
+        transform: translate3d(0.75px, 0.5px, 0);
         text-shadow:
-          0 0 10px color-mix(in srgb, var(--accent) 35%, transparent),
-          -2px -1px 14px color-mix(in srgb, var(--fg) 32%, transparent);
+          0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
+          -1px -0.5px 9px color-mix(in srgb, var(--fg) 16%, transparent);
       }
       75% {
-        transform: translate3d(1px, -1.5px, 0);
+        transform: translate3d(0.5px, -0.75px, 0);
         text-shadow:
-          0 0 22px color-mix(in srgb, var(--accent) 78%, transparent),
-          -1px 2px 10px color-mix(in srgb, var(--fg) 42%, transparent);
+          0 0 11px color-mix(in srgb, var(--accent) 46%, transparent),
+          -0.5px 1px 7px color-mix(in srgb, var(--fg) 20%, transparent);
       }
     }
 
@@ -643,26 +643,27 @@
       --fx-y: 0px;
       --fx-scale-x: 1;
       --fx-scale-y: 1;
-      --fx-glow: 12px;
-      --fx-spread: 24px;
+      --fx-glow: 7px;
+      --fx-spread: 14px;
       --fx-bloom: 0px;
       user-select: none;
       will-change: transform, text-shadow, filter;
-      animation: toast-sparkle-shift 2.4s steps(2, end) infinite;
+      animation: toast-sparkle-shift 2.8s steps(2, end) infinite;
     }
 
     .ascii-logo.trippy-anim.is-audio-active {
       animation: none;
       transform: translate3d(var(--fx-x), var(--fx-y), 0) scale(var(--fx-scale-x), var(--fx-scale-y));
-      filter: drop-shadow(0 0 var(--fx-bloom) color-mix(in srgb, var(--accent) 70%, transparent));
+      filter: drop-shadow(0 0 var(--fx-bloom) color-mix(in srgb, var(--accent) 42%, transparent));
       text-shadow:
-        0 0 var(--fx-glow) color-mix(in srgb, var(--accent) 90%, transparent),
-        0 0 var(--fx-spread) color-mix(in srgb, var(--fg) 65%, transparent);
+        0 0 var(--fx-glow) color-mix(in srgb, var(--accent) 55%, transparent),
+        0 0 var(--fx-spread) color-mix(in srgb, var(--fg) 32%, transparent);
     }
 
     .ascii-glitch-spark {
       color: var(--fg);
-      text-shadow: 0 0 10px var(--accent), 0 0 22px var(--fg);
+      opacity: 0.85;
+      text-shadow: 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent);
     }
 
     /* Mobile layout fixes so controls and theme picker never smash together */
@@ -674,8 +675,8 @@
       }
 
       #toast-ascii-logo {
-        margin-top: 12px;
-        font-size: clamp(4.5px, 1.35vw, 9.5px);
+        margin-top: clamp(28px, 6vh, 52px);
+        font-size: clamp(5px, 1.55vw, 10px);
         line-height: 1.1;
         max-width: 100%;
         overflow-x: auto;
@@ -749,13 +750,13 @@
 
   <main class="wrap">
     <pre id="toast-ascii-logo" class="ascii-logo trippy-anim" aria-label="TOASTYY">
-::::::::::: ::::::::      :::      :::::::: ::::::::::: :::   ::: :::   :::        :::     ::::::::: ::::::::::: 
-    :+:    :+:    :+:   :+: :+:   :+:    :+:    :+:     :+:   :+: :+:   :+:      :+: :+:   :+:    :+:    :+:     
-    +:+    +:+    +:+  +:+   +:+  +:+           +:+      +:+ +:+   +:+ +:+      +:+   +:+  +:+    +:+    +:+     
-    +#+    +#+    +#+ +#++:++#++: +#++:++#++    +#+       +#++:     +#++:      +#++:++#++: +#++:++#:     +#+     
-    +#+    +#+    +#+ +#+     +#+        +#+    +#+        +#+       +#+       +#+     +#+ +#+    +#+    +#+     
-    #+#    #+#    #+# #+#     #+# #+#    #+#    #+#        #+#       #+#   #+# #+#     #+# #+#    #+#    #+#     
-    ###     ########  ###     ###  ########     ###        ###       ###   ### ###     ### ###    ###    ###     
+::::::::::: ::::::::      :::      :::::::: ::::::::::: :::   ::: :::   ::: 
+    :+:    :+:    :+:   :+: :+:   :+:    :+:    :+:     :+:   :+: :+:   :+: 
+    +:+    +:+    +:+  +:+   +:+  +:+           +:+      +:+ +:+   +:+ +:+  
+    +#+    +#+    +#+ +#++:++#++: +#++:++#++    +#+       +#++:     +#++:   
+    +#+    +#+    +#+ +#+     +#+        +#+    +#+        +#+       +#+    
+    #+#    #+#    #+# #+#     #+# #+#    #+#    #+#        #+#       #+#    
+    ###     ########  ###     ###  ########     ###        ###       ###    
     </pre>
 
     <nav class="links" aria-label="Main Menu">
@@ -1346,8 +1347,8 @@
         }
 
         if (wrapEl) {
-          const glowA = playing ? (7 + loudness * 22).toFixed(1) : "8";
-          const glowB = playing ? (12 + loudness * 36).toFixed(1) : "14";
+          const glowA = playing ? (6 + loudness * 12).toFixed(1) : "6";
+          const glowB = playing ? (10 + loudness * 18).toFixed(1) : "10";
           wrapEl.style.setProperty("--pill-glow-a", glowA + "px");
           wrapEl.style.setProperty("--pill-glow-b", glowB + "px");
         }
@@ -1376,7 +1377,7 @@
 
       function triggerGlyphSpark(extraCount = 0) {
         const chars = originalText.split("");
-        const count = 2 + Math.floor(Math.random() * 4) + extraCount;
+        const count = 1 + Math.floor(Math.random() * 2) + Math.min(3, extraCount);
         const picked = new Set();
         while (picked.size < count && picked.size < nonSpaceIndices.length) {
           picked.add(nonSpaceIndices[Math.floor(Math.random() * nonSpaceIndices.length)]);
@@ -1404,7 +1405,7 @@
         if (restoreTimeout) clearTimeout(restoreTimeout);
         restoreTimeout = setTimeout(() => {
           logoEl.textContent = originalText;
-        }, 75);
+        }, 70);
       }
 
       function tickLogo(now) {
@@ -1413,11 +1414,11 @@
         if (!playing) {
           logoEl.classList.remove("is-audio-active");
           if (wrapEl) {
-            wrapEl.style.setProperty("--pill-glow-a", "8px");
-            wrapEl.style.setProperty("--pill-glow-b", "14px");
+            wrapEl.style.setProperty("--pill-glow-a", "6px");
+            wrapEl.style.setProperty("--pill-glow-b", "10px");
           }
 
-          if (now - lastSparkTime >= 340) {
+          if (now - lastSparkTime >= 520) {
             lastSparkTime = now;
             triggerGlyphSpark(0);
           }
@@ -1428,14 +1429,14 @@
 
         logoEl.classList.add("is-audio-active");
 
-        const dy = (-bassHit * 10).toFixed(2);
-        const dx = bassHit > 0.02 ? ((Math.random() * 2 - 1) * bassHit * 3.5).toFixed(2) : "0";
-        const sx = (1 + bassHit * 0.05).toFixed(3);
-        const sy = (1 - bassHit * 0.02).toFixed(3);
+        const dy = (-bassHit * 4.5).toFixed(2);
+        const dx = bassHit > 0.04 ? ((Math.random() * 2 - 1) * bassHit * 1.4).toFixed(2) : "0";
+        const sx = (1 + bassHit * 0.02).toFixed(3);
+        const sy = (1 - bassHit * 0.01).toFixed(3);
 
-        const logoGlow = (6 + loudness * 44).toFixed(1);
-        const logoSpread = (10 + loudness * 70).toFixed(1);
-        const logoBloom = (loudness * 14).toFixed(1);
+        const logoGlow = (5 + loudness * 16).toFixed(1);
+        const logoSpread = (9 + loudness * 24).toFixed(1);
+        const logoBloom = (loudness * 5).toFixed(1);
 
         logoEl.style.setProperty("--fx-x", dx + "px");
         logoEl.style.setProperty("--fx-y", dy + "px");
@@ -1446,16 +1447,16 @@
         logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
 
         if (wrapEl) {
-          const pillGlowA = (8 + loudness * 32).toFixed(1);
-          const pillGlowB = (14 + loudness * 48).toFixed(1);
+          const pillGlowA = (6 + loudness * 12).toFixed(1);
+          const pillGlowB = (10 + loudness * 18).toFixed(1);
           wrapEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
           wrapEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
         }
 
-        const sparkInterval = Math.max(70, 260 - loudness * 160);
+        const sparkInterval = Math.max(160, 360 - loudness * 140);
         if (now - lastSparkTime >= sparkInterval) {
           lastSparkTime = now;
-          triggerGlyphSpark(1 + Math.floor(loudness * 5));
+          triggerGlyphSpark(Math.floor(loudness * 2));
         }
 
         requestAnimationFrame(tickLogo);
@@ -1545,8 +1546,8 @@
         }
 
         const tonePct = Math.round(xyNormY * 100);
-        const brightness = (1 + xyNormY * 0.14).toFixed(2);
-        const contrast = (1 + Math.abs(xyNormY) * 0.1).toFixed(2);
+        const brightness = (1 + xyNormY * 0.1).toFixed(2);
+        const contrast = (1 + Math.abs(xyNormY) * 0.06).toFixed(2);
         const lcdScreen = document.querySelector(".ipod-lcd-screen");
         if (lcdScreen) {
           lcdScreen.style.filter = `brightness(${brightness}) contrast(${contrast})`;
