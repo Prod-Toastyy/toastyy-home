@@ -9,9 +9,13 @@
   <style>
     .wrap {
       width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 26px 16px 88px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: 18px;
     }
 
     .links {
@@ -62,7 +66,7 @@
       transform: translateX(-50%);
       padding-top: 8px;
       min-width: 210px;
-      z-index: 8;
+      z-index: 15;
     }
 
     .games-dropdown:hover .games-dropdown-menu,
@@ -112,7 +116,7 @@
     .toast-modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 10;
+      z-index: 30;
       display: none;
       place-items: center;
       padding: 20px;
@@ -196,39 +200,32 @@
       font-size: 11.5px;
     }
 
+    /* Compact Main Music Deck */
     #toast-music-wrap {
-      position: fixed;
-      left: 16px;
-      bottom: 16px;
+      --pill-glow-a: 10px;
+      --pill-glow-b: 18px;
+      position: relative;
+      width: 100%;
+      max-width: 420px;
       z-index: 4;
       font-family: inherit;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-    }
-
-    #toast-music-drawer {
-      display: none;
-      width: 310px;
-      margin-bottom: 8px;
-      padding: 10px;
-      border-radius: 8px;
-      position: relative;
-      overflow: hidden;
-      background: color-mix(in srgb, var(--bg) 90%, #000000 10%);
+      align-items: stretch;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--bg) 88%, #000000 12%);
       border: 1px solid var(--accent);
       color: var(--fg);
+      will-change: box-shadow;
       box-shadow:
-        0 0 18px color-mix(in srgb, var(--accent) 22%, transparent),
-        inset 0 0 14px rgba(0, 0, 0, 0.55);
+        0 0 var(--pill-glow-a) color-mix(in srgb, var(--accent) 48%, transparent),
+        0 0 var(--pill-glow-b) color-mix(in srgb, var(--fg) 20%, transparent),
+        0 8px 22px rgba(0, 0, 0, 0.5);
     }
 
-    #toast-music-drawer.open {
-      display: block;
-    }
-
-    #toast-music-drawer::after,
-    #toast-music-pill::after {
+    #toast-music-wrap::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -244,27 +241,42 @@
       );
     }
 
-    .toast-drawer-head {
+    #toast-music-wrap > * {
       position: relative;
       z-index: 1;
+    }
+
+    #toast-music-drawer {
+      display: none;
+      width: 100%;
+      padding: 8px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--bg) 92%, #000000 8%);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+
+    #toast-music-drawer.open {
+      display: block;
+    }
+
+    .toast-drawer-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
+      font-size: 10.5px;
       letter-spacing: 0.06em;
       color: var(--accent);
-      margin-bottom: 8px;
-      padding-bottom: 5px;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
       border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
     }
 
     .toast-track-list {
-      position: relative;
-      z-index: 1;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      max-height: 156px;
+      max-height: 148px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -278,7 +290,7 @@
       color: var(--fg);
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 6px 8px;
+      padding: 5px 7px;
       font-family: inherit;
       font-size: 11px;
       line-height: 1.25;
@@ -308,39 +320,79 @@
       box-shadow: inset 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
     }
 
-    #toast-music-pill {
-      --pill-glow-a: 12px;
-      --pill-glow-b: 20px;
-      position: relative;
-      overflow: hidden;
+    .toast-deck-header {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 11px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--bg) 86%, #000000 14%);
-      border: 1px solid var(--accent);
-      color: var(--fg);
-      will-change: box-shadow;
-      box-shadow:
-        0 0 var(--pill-glow-a) color-mix(in srgb, var(--accent) 55%, transparent),
-        0 0 var(--pill-glow-b) color-mix(in srgb, var(--fg) 30%, transparent),
-        0 8px 24px rgba(0, 0, 0, 0.5);
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--accent);
     }
 
-    #toast-music-pill > * {
-      position: relative;
-      z-index: 1;
+    .toast-deck-now {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      flex: 1;
+    }
+
+    #toast-now-playing-box {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--fg);
+      text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+
+    #toast-now-playing {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    #toast-eq-canvas {
+      display: block;
+      width: 100%;
+      height: 30px;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--bg) 75%, #000000 25%);
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    }
+
+    .toast-deck-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .toast-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .toast-sliders-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 0;
     }
 
     .toast-btn {
       background: color-mix(in srgb, var(--bg) 80%, #ffffff 20%);
       color: var(--fg);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 8px;
+      border-radius: 5px;
+      padding: 4px 7px;
       font-family: inherit;
-      font-size: 11px;
+      font-size: 10.5px;
       cursor: pointer;
       line-height: 1.2;
       transition: border-color 0.15s ease, color 0.15s ease;
@@ -355,26 +407,13 @@
       border-color: var(--accent);
       color: var(--accent);
       font-weight: 700;
+      padding: 4px 10px;
       text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
     }
 
-    #toast-now-playing-box {
-      width: 116px;
-      overflow: hidden;
-      white-space: nowrap;
-      font-size: 11.5px;
-      line-height: 1.2;
-      text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
-    }
-
-    #toast-now-playing {
-      display: inline-block;
-      white-space: nowrap;
-      will-change: transform;
-    }
-
     #toast-seek {
-      width: 48px;
+      flex: 1;
+      min-width: 48px;
       accent-color: var(--accent);
       cursor: pointer;
     }
@@ -383,7 +422,7 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 10px;
+      font-size: 9.5px;
       color: var(--accent);
     }
 
@@ -394,18 +433,17 @@
     }
 
     .toast-soundcloud-link {
-      margin-top: 6px;
-      margin-left: 12px;
-      font-size: 11.5px;
-      color: var(--fg);
+      font-size: 10.5px;
+      color: var(--accent);
       text-decoration: underline;
       text-underline-offset: 3px;
-      opacity: 0.9;
+      opacity: 0.92;
+      white-space: nowrap;
       transition: color 0.2s ease, opacity 0.2s ease;
     }
 
     .toast-soundcloud-link:hover {
-      color: var(--accent);
+      color: var(--fg);
       opacity: 1;
     }
 
@@ -462,6 +500,88 @@
       color: var(--fg);
       text-shadow: 0 0 10px var(--accent), 0 0 22px var(--fg);
     }
+
+    /* Mobile layout fixes so controls and theme picker never smash together */
+    @media (max-width: 640px) {
+      .wrap {
+        padding: 16px 12px 26px;
+        gap: 14px;
+      }
+
+      #toast-ascii-logo {
+        font-size: clamp(5px, 1.55vw, 10px);
+        line-height: 1.1;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .links {
+        gap: 14px 20px;
+      }
+
+      .links > a,
+      .links > button.nav-link-btn,
+      .games-dropbtn {
+        font-size: 14px;
+        padding: 4px 2px;
+      }
+
+      .games-dropdown-menu {
+        left: 0;
+        transform: none;
+        min-width: 190px;
+      }
+
+      #toast-music-wrap {
+        max-width: 100%;
+        padding: 9px 10px;
+        gap: 7px;
+      }
+
+      .toast-deck-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+      }
+
+      .toast-btn-group {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .toast-btn-group .toast-btn {
+        text-align: center;
+        padding: 6px 4px;
+      }
+
+      .toast-sliders-group {
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+      }
+
+      #toast-volume {
+        width: 56px;
+      }
+
+      .theme-picker {
+        position: static;
+        width: 100%;
+        max-width: 420px;
+        margin: 4px auto 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+      }
+
+      .theme-picker select {
+        width: 100%;
+        max-width: 300px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -487,7 +607,7 @@
         <div class="games-dropdown-menu" role="menu">
           <div class="games-dropdown-box">
             <a href="https://prod-toastyy.github.io/petes-pretzels/" target="_blank" rel="noopener noreferrer">Pete's Pretzels</a>
-            <a href="https://prod-toastyy.github.io/fly-fishing/" rel="noopener noreferrer">Fly Fishing</a>
+            <a href="https://prod-toastyy.github.io/fly-fishing/" target="_blank" rel="noopener noreferrer">Fly Fishing</a>
             <span class="future-game-item">More Games — Coming Soon</span>
           </div>
         </div>
@@ -495,6 +615,51 @@
 
       <button type="button" id="btn-open-info" class="nav-link-btn">Info</button>
     </nav>
+
+    <div id="toast-music-wrap" aria-label="My Music Player">
+      <div class="toast-deck-header">
+        <div class="toast-deck-now">
+          <span id="toast-now-playing-box" title="Loading...">
+            <span id="toast-now-playing">Loading...</span>
+          </span>
+        </div>
+        <a
+          class="toast-soundcloud-link"
+          href="https://soundcloud.com/cheftoasty"
+          target="_blank"
+          rel="noopener noreferrer"
+        >SoundCloud ↗</a>
+      </div>
+
+      <canvas id="toast-eq-canvas" width="400" height="30" aria-hidden="true"></canvas>
+
+      <div id="toast-music-drawer">
+        <div class="toast-drawer-head">
+          <span>Playlist</span>
+          <span id="toast-time-readout">0:00 / 0:00</span>
+        </div>
+        <div class="toast-track-list" id="toast-track-list"></div>
+      </div>
+
+      <div class="toast-deck-controls">
+        <div class="toast-btn-group">
+          <button id="toast-play-toggle" class="toast-btn" type="button">Play</button>
+          <button id="toast-prev-btn" class="toast-btn" type="button" title="Previous">Prev</button>
+          <button id="toast-next-btn" class="toast-btn" type="button" title="Next">Next</button>
+          <button id="toast-list-btn" class="toast-btn" type="button" title="Playlist" aria-expanded="false" aria-controls="toast-music-drawer">List</button>
+        </div>
+
+        <div class="toast-sliders-group">
+          <input id="toast-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+          <span class="toast-pill-vol" title="Volume">
+            <span>VOL</span>
+            <input id="toast-volume" type="range" min="0" max="100" value="75" step="1" aria-label="Volume">
+          </span>
+        </div>
+      </div>
+
+      <audio id="toast-audio" preload="metadata"></audio>
+    </div>
   </main>
 
   <!-- Info Pop-Up Card -->
@@ -520,40 +685,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <div id="toast-music-wrap" aria-label="My Music Player">
-    <div id="toast-music-drawer">
-      <div class="toast-drawer-head">
-        <span>My Music</span>
-        <span id="toast-time-readout">0:00 / 0:00</span>
-      </div>
-      <div class="toast-track-list" id="toast-track-list"></div>
-    </div>
-
-    <div id="toast-music-pill">
-      <button id="toast-play-toggle" class="toast-btn" type="button">Play</button>
-      <button id="toast-prev-btn" class="toast-btn" type="button" title="Previous">Prev</button>
-      <button id="toast-next-btn" class="toast-btn" type="button" title="Next">Next</button>
-      <div id="toast-now-playing-box" title="Loading...">
-        <span id="toast-now-playing">Loading...</span>
-      </div>
-      <input id="toast-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
-      <span class="toast-pill-vol" title="Volume">
-        <span>VOL</span>
-        <input id="toast-volume" type="range" min="0" max="100" value="75" step="1" aria-label="Volume">
-      </span>
-      <button id="toast-list-btn" class="toast-btn" type="button" title="Playlist" aria-expanded="false" aria-controls="toast-music-drawer">List</button>
-    </div>
-
-    <a
-      class="toast-soundcloud-link"
-      href="https://soundcloud.com/cheftoasty"
-      target="_blank"
-      rel="noopener noreferrer"
-    >My Music</a>
-
-    <audio id="toast-audio" preload="metadata"></audio>
   </div>
 
   <div class="theme-picker">
@@ -870,9 +1001,80 @@
       }
     };
 
+    // 8 FPS equalizer visualizer reading directly from toastAudioMeter
+    (() => {
+      const eqCanvas = document.getElementById("toast-eq-canvas");
+      const wrapEl = document.getElementById("toast-music-wrap");
+      if (!eqCanvas) return;
+      const eqCtx = eqCanvas.getContext("2d");
+      const barCount = 28;
+      const heights = new Array(barCount).fill(0.08);
+      let lastEqTime = 0;
+
+      function renderEq(now) {
+        requestAnimationFrame(renderEq);
+        if (now - lastEqTime < 1000 / 8) return;
+        lastEqTime = now;
+
+        const w = eqCanvas.width;
+        const h = eqCanvas.height;
+        eqCtx.clearRect(0, 0, w, h);
+
+        const { bassHit, loudness, playing } = toastAudioMeter.readNow();
+        const hasFreq = playing && toastAudioMeter.analyser && toastAudioMeter.freqData &&
+          toastAudioMeter.actx && toastAudioMeter.actx.state === "running";
+        const usableBins = hasFreq ? Math.max(barCount, Math.floor(toastAudioMeter.freqData.length * 0.65)) : 0;
+
+        for (let i = 0; i < barCount; i++) {
+          let target = 0.08;
+          if (playing) {
+            if (hasFreq) {
+              const startBin = Math.floor((i / barCount) * usableBins);
+              const endBin = Math.max(startBin + 1, Math.floor(((i + 1) / barCount) * usableBins));
+              let sum = 0;
+              for (let b = startBin; b < endBin; b++) {
+                sum += toastAudioMeter.freqData[b];
+              }
+              const avg = (sum / (endBin - startBin)) / 255;
+              const boost = i < 5 ? bassHit * 0.35 : loudness * 0.15;
+              target = Math.max(0.1, Math.min(1, avg * 1.15 + boost));
+            } else {
+              const wave = 0.5 + 0.5 * Math.sin(now * 0.009 + i * 0.45);
+              target = Math.max(0.14, Math.min(0.9, 0.2 + wave * 0.55));
+            }
+          }
+          heights[i] = heights[i] * 0.35 + target * 0.65;
+        }
+
+        const rootStyle = getComputedStyle(document.documentElement);
+        const accent = rootStyle.getPropertyValue("--accent").trim() || "#e89f48";
+        const fg = rootStyle.getPropertyValue("--fg").trim() || "#f3e9dc";
+
+        const gap = 3;
+        const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          const bh = Math.max(2, Math.round(heights[i] * (h - 4)));
+          const x = Math.round(i * (barW + gap));
+          const y = h - bh - 2;
+          eqCtx.fillStyle = heights[i] > 0.72 ? fg : accent;
+          eqCtx.fillRect(x, y, Math.round(barW), bh);
+        }
+
+        if (wrapEl) {
+          const glowA = playing ? (9 + loudness * 32).toFixed(1) : "10";
+          const glowB = playing ? (14 + loudness * 48).toFixed(1) : "18";
+          wrapEl.style.setProperty("--pill-glow-a", glowA + "px");
+          wrapEl.style.setProperty("--pill-glow-b", glowB + "px");
+        }
+      }
+
+      requestAnimationFrame(renderEq);
+    })();
+
     (() => {
       const logoEl = document.getElementById("toast-ascii-logo");
-      const pillEl = document.getElementById("toast-music-pill");
+      const wrapEl = document.getElementById("toast-music-wrap");
       if (!logoEl) return;
 
       const originalText = logoEl.textContent;
@@ -926,9 +1128,9 @@
 
         if (!playing) {
           logoEl.classList.remove("is-audio-active");
-          if (pillEl) {
-            pillEl.style.setProperty("--pill-glow-a", "12px");
-            pillEl.style.setProperty("--pill-glow-b", "20px");
+          if (wrapEl) {
+            wrapEl.style.setProperty("--pill-glow-a", "10px");
+            wrapEl.style.setProperty("--pill-glow-b", "18px");
           }
 
           if (now - lastSparkTime >= 340) {
@@ -959,11 +1161,11 @@
         logoEl.style.setProperty("--fx-spread", logoSpread + "px");
         logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
 
-        if (pillEl) {
-          const pillGlowA = (8 + loudness * 40).toFixed(1);
-          const pillGlowB = (14 + loudness * 64).toFixed(1);
-          pillEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
-          pillEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
+        if (wrapEl) {
+          const pillGlowA = (8 + loudness * 36).toFixed(1);
+          const pillGlowB = (14 + loudness * 56).toFixed(1);
+          wrapEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
+          wrapEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
         }
 
         const sparkInterval = Math.max(70, 260 - loudness * 160);
@@ -1041,7 +1243,7 @@
       function updatePillMarquee() {
         nowPlaying.style.transform = "translate3d(0px, 0, 0)";
         pillScrollOffset = 0;
-        pillPauseTicks = 12;
+        pillPauseTicks = 8;
         pillShouldScroll = nowPlaying.scrollWidth > nowPlayingBox.clientWidth + 1;
       }
 
@@ -1061,15 +1263,16 @@
         hoveredRow = rowEl;
         hoveredInner = innerEl;
         rowScrollOffset = 0;
-        rowPauseTicks = 8;
+        rowPauseTicks = 6;
         requestAnimationFrame(() => {
           if (!hoveredRow || hoveredRow !== rowEl || !hoveredInner) return;
           const innerWidth = hoveredInner.scrollWidth;
-          const availWidth = hoveredRow.clientWidth - 16;
+          const availWidth = hoveredRow.clientWidth - 14;
           rowShouldScroll = innerWidth > availWidth + 1;
         });
       }
 
+      // 8 FPS (125ms) marquee scrolling for overflowing titles
       setInterval(() => {
         if (pillShouldScroll) {
           if (pillPauseTicks > 0) {
@@ -1082,7 +1285,7 @@
               pillScrollOffset += 4;
               if (pillScrollOffset >= maxTravel + 14) {
                 pillScrollOffset = 0;
-                pillPauseTicks = 14;
+                pillPauseTicks = 10;
               }
               nowPlaying.style.transform = `translate3d(${-pillScrollOffset}px, 0, 0)`;
             }
@@ -1093,7 +1296,7 @@
           if (rowPauseTicks > 0) {
             rowPauseTicks--;
           } else {
-            const availWidth = hoveredRow.clientWidth - 16;
+            const availWidth = hoveredRow.clientWidth - 14;
             const maxRowTravel = hoveredInner.scrollWidth - availWidth;
             if (maxRowTravel <= 0) {
               rowShouldScroll = false;
@@ -1101,7 +1304,7 @@
               rowScrollOffset += 4;
               if (rowScrollOffset >= maxRowTravel + 14) {
                 rowScrollOffset = 0;
-                rowPauseTicks = 12;
+                rowPauseTicks = 8;
               }
               hoveredInner.style.transform = `translate3d(${-rowScrollOffset}px, 0, 0)`;
             }
