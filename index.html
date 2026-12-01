@@ -998,9 +998,16 @@
         window.ToastyyFX.setFx(initialFx, { persist: false });
       }
 
+      // TEMP unlock hook until login exists: visit /?unlock=northern-lights once
+      try {
+        if (window.ToastyyFX && new URLSearchParams(location.search).get("unlock") === "northern-lights") {
+          window.ToastyyFX.unlockTheme("northern-lights");
+        }
+      } catch (_) {}
+
       const themes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
         ? window.ToastyyFX.THEMES
-        : []).filter((t) => Boolean(t.bg));
+        : []).filter((t) => Boolean(t.bg) && (!t.secret || window.ToastyyFX.isUnlocked(t.id)));
 
       function normalizeThemeId(raw) {
         if (!raw) return "amber";
@@ -1014,7 +1021,8 @@
         const groups = [
           { label: "Toastyy Classics", filter: (t) => CLASSIC_IDS.has(t.id) },
           { label: "Fly Fishing Themes", filter: (t) => FISHING_IDS.has(t.id) },
-          { label: "Pete's Pretzels Themes", filter: (t) => PRETZELS_IDS.has(t.id) }
+          { label: "Pete's Pretzels Themes", filter: (t) => PRETZELS_IDS.has(t.id) },
+          { label: "\u2726 Secret", filter: (t) => t.secret }
         ];
         for (const grp of groups) {
           const items = themes.filter(grp.filter);
