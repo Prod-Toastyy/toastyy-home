@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Toastyy — toastyy.art</title>
   <link rel="stylesheet" href="style.css">
+  <script src="toastyy-fx.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>🍞</text></svg>">
   <style>
     .wrap {
@@ -747,7 +748,6 @@
   </style>
 </head>
 <body>
-  <canvas id="bg-canvas"></canvas>
   <div class="crt-overlay" aria-hidden="true"></div>
 
   <main class="wrap">
@@ -900,21 +900,13 @@
   </div>
 
   <div class="theme-picker">
-    <label for="theme-select" class="theme-picker-label">
-      <span class="theme-prompt" aria-hidden="true">&gt;</span> THEMES<span class="theme-cursor" aria-hidden="true">_</span>
-    </label>
-    <select id="theme-select">
-      <option value="amber-crt">Amber CRT (Stars)</option>
-      <option value="midnight-meteors">Midnight Meteors (Shooting Stars)</option>
-      <option value="deep-tide">Deep Tide (Waves)</option>
-      <option value="cloud-drift">Cloud Drift (Clouds)</option>
-      <option value="phosphor-green">Phosphor Green (CRT + Stars)</option>
-      <option value="synth-sunset">Synth Sunset (Meteors + Waves)</option>
-      <option value="frost-sky">Frost Sky (Clouds + Stars)</option>
-      <option value="abyss-crt">Abyss CRT (Waves + Stars)</option>
-      <option value="velvet-eclipse">Velvet Eclipse (Shooting Stars)</option>
-      <option value="storm-cloud">Storm Cloud (Waves + Clouds)</option>
-    </select>
+    <div class="theme-picker-head">
+      <label for="theme-select" class="theme-picker-label">
+        <span class="theme-prompt" aria-hidden="true">&gt;</span> THEMES<span class="theme-cursor" aria-hidden="true">_</span>
+      </label>
+      <button type="button" id="home-fx-toggle" class="home-fx-btn" title="Toggle background visual effects">FX: HIGH</button>
+    </div>
+    <select id="theme-select" aria-label="Color Theme"></select>
   </div>
 
   <script>
@@ -936,188 +928,123 @@
       });
     })();
 
-    const THEMES = {
-      "amber-crt": {
-        bg: "#14110f", fg: "#f3e9dc", accent: "#e89f48", border: "#5c4c40", crt: 0.38,
-        fx: { stars: true, meteors: false, waves: false, clouds: false }
-      },
-      "midnight-meteors": {
-        bg: "#090c14", fg: "#e2e8f8", accent: "#7aa2f7", border: "#2a3550", crt: 0.08,
-        fx: { stars: true, meteors: true, waves: false, clouds: false }
-      },
-      "deep-tide": {
-        bg: "#07151b", fg: "#d8f1f5", accent: "#38bdf8", border: "#1d4252", crt: 0.1,
-        fx: { stars: false, meteors: false, waves: true, clouds: false }
-      },
-      "cloud-drift": {
-        bg: "#121822", fg: "#eef2f7", accent: "#93c5fd", border: "#334155", crt: 0.06,
-        fx: { stars: false, meteors: false, waves: false, clouds: true }
-      },
-      "phosphor-green": {
-        bg: "#08120a", fg: "#b7f7c8", accent: "#39e66b", border: "#1f472b", crt: 0.44,
-        fx: { stars: true, meteors: false, waves: false, clouds: false }
-      },
-      "synth-sunset": {
-        bg: "#170b1c", fg: "#fae8ff", accent: "#f472b6", border: "#4a235a", crt: 0.16,
-        fx: { stars: true, meteors: true, waves: true, clouds: false }
-      },
-      "frost-sky": {
-        bg: "#0c141d", fg: "#e6f2ff", accent: "#7dd3fc", border: "#28415c", crt: 0.08,
-        fx: { stars: true, meteors: false, waves: false, clouds: true }
-      },
-      "abyss-crt": {
-        bg: "#060e12", fg: "#ccf3f5", accent: "#2dd4bf", border: "#183b42", crt: 0.36,
-        fx: { stars: true, meteors: false, waves: true, clouds: false }
-      },
-      "velvet-eclipse": {
-        bg: "#120a14", fg: "#f3e8ff", accent: "#c084fc", border: "#3b234a", crt: 0.1,
-        fx: { stars: true, meteors: true, waves: false, clouds: false }
-      },
-      "storm-cloud": {
-        bg: "#0d1117", fg: "#dce4ee", accent: "#60a5fa", border: "#2b3648", crt: 0.12,
-        fx: { stars: false, meteors: false, waves: true, clouds: true }
-      }
-    };
+    (() => {
+      const select = document.getElementById("theme-select");
+      const fxBtn = document.getElementById("home-fx-toggle");
+      const STORAGE_KEY = "toastyy_site_theme_v1";
 
-    const canvas = document.getElementById("bg-canvas");
-    const ctx = canvas.getContext("2d");
-    const select = document.getElementById("theme-select");
-    const STORAGE_KEY = "toastyy_site_theme_v1";
+      const LEGACY_HOME_THEME_MAP = {
+        "amber-crt": "amber",
+        "midnight-meteors": "meteors",
+        "deep-tide": "tide",
+        "cloud-drift": "cloud",
+        "phosphor-green": "phosphor",
+        "synth-sunset": "synth",
+        "frost-sky": "frost",
+        "abyss-crt": "abyss",
+        "velvet-eclipse": "velvet",
+        "storm-cloud": "storm"
+      };
 
-    let width = 0;
-    let height = 0;
-    let activeTheme = THEMES["amber-crt"];
-    let stars = [];
-    let meteors = [];
-    let clouds = [];
-    let wavePhase = 0;
+      const CLASSIC_IDS = new Set(["amber", "meteors", "tide", "cloud", "phosphor", "synth", "frost", "abyss", "velvet", "storm"]);
+      const FISHING_IDS = new Set(["lantern", "aurora", "biolum", "volcanic", "firework", "opal", "trippy", "starlight"]);
+      const PRETZELS_IDS = new Set(["emerald", "indigo", "sahara", "cyber", "coral", "glacial", "gold-solid", "diamond-sparkly", "rgb-rainbow"]);
 
-    function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      stars = Array.from({ length: 75 }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 1.6 + 0.4,
-        phase: Math.random() * Math.PI * 2,
-        speed: Math.random() * 0.03 + 0.01
-      }));
-      clouds = Array.from({ length: 7 }, (_, i) => ({
-        x: (width / 7) * i + Math.random() * 120,
-        y: height * (0.14 + Math.random() * 0.55),
-        w: 160 + Math.random() * 140,
-        h: 34 + Math.random() * 20,
-        vx: 0.18 + Math.random() * 0.22
-      }));
-    }
-
-    function applyTheme(key) {
-      const t = THEMES[key] || THEMES["amber-crt"];
-      activeTheme = t;
-      const root = document.documentElement.style;
-      root.setProperty("--bg", t.bg);
-      root.setProperty("--fg", t.fg);
-      root.setProperty("--accent", t.accent);
-      root.setProperty("--border", t.border);
-      root.setProperty("--crt-opacity", String(t.crt));
-      select.value = key in THEMES ? key : "amber-crt";
-      try { localStorage.setItem(STORAGE_KEY, select.value); } catch (e) {}
-    }
-
-    function spawnMeteor() {
-      meteors.push({
-        x: Math.random() * width * 0.9 + width * 0.1,
-        y: -20,
-        vx: -(6 + Math.random() * 5),
-        vy: 4 + Math.random() * 3.5,
-        len: 70 + Math.random() * 60,
-        life: 1
-      });
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-      const { fx, accent, fg } = activeTheme;
-
-      if (fx.stars) {
-        for (const s of stars) {
-          s.phase += s.speed;
-          const alpha = 0.25 + ((Math.sin(s.phase) + 1) * 0.35);
-          ctx.fillStyle = fg;
-          ctx.globalAlpha = alpha;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      if (window.ToastyyFX && typeof window.ToastyyFX.init === "function") {
+        window.ToastyyFX.init({ current: "home", mountBar: false, manageTheme: true, fxCanvas: true, fxZIndex: 0 });
       }
 
-      if (fx.clouds) {
-        ctx.fillStyle = fg;
-        for (const c of clouds) {
-          c.x += c.vx;
-          if (c.x - c.w > width) c.x = -c.w;
-          ctx.globalAlpha = 0.05;
-          ctx.beginPath();
-          ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
-          ctx.ellipse(c.x - c.w * 0.22, c.y + 4, c.w * 0.32, c.h * 0.4, 0, 0, Math.PI * 2);
-          ctx.ellipse(c.x + c.w * 0.24, c.y + 4, c.w * 0.34, c.h * 0.42, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      const themes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
+        ? window.ToastyyFX.THEMES
+        : []).filter((t) => Boolean(t.bg));
+
+      function normalizeThemeId(raw) {
+        if (!raw) return "amber";
+        const mapped = LEGACY_HOME_THEME_MAP[raw] || raw;
+        return themes.some((t) => t.id === mapped) ? mapped : "amber";
       }
 
-      if (fx.meteors) {
-        if (Math.random() < 0.018 && meteors.length < 4) spawnMeteor();
-        for (let i = meteors.length - 1; i >= 0; i--) {
-          const m = meteors[i];
-          m.x += m.vx;
-          m.y += m.vy;
-          m.life -= 0.012;
-          if (m.life <= 0 || m.x < -150 || m.y > height + 150) {
-            meteors.splice(i, 1);
-            continue;
+      function populateThemeSelect() {
+        if (!select || !themes.length) return;
+        select.innerHTML = "";
+        const groups = [
+          { label: "Toastyy Classics", filter: (t) => CLASSIC_IDS.has(t.id) },
+          { label: "Fly Fishing Themes", filter: (t) => FISHING_IDS.has(t.id) },
+          { label: "Pete's Pretzels Themes", filter: (t) => PRETZELS_IDS.has(t.id) }
+        ];
+        for (const grp of groups) {
+          const items = themes.filter(grp.filter);
+          if (!items.length) continue;
+          const og = document.createElement("optgroup");
+          og.label = grp.label;
+          for (const t of items) {
+            const opt = document.createElement("option");
+            opt.value = t.id;
+            opt.textContent = t.note ? `${t.name} (${t.note})` : t.name;
+            og.appendChild(opt);
           }
-          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 10, m.y - m.vy * 10);
-          grad.addColorStop(0, accent);
-          grad.addColorStop(1, "transparent");
-          ctx.globalAlpha = Math.max(0, m.life * 0.85);
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(m.x - m.vx * 10, m.y - m.vy * 10);
-          ctx.stroke();
+          select.appendChild(og);
         }
       }
 
-      if (fx.waves) {
-        wavePhase += 0.018;
-        ctx.strokeStyle = accent;
-        for (let row = 0; row < 4; row++) {
-          ctx.globalAlpha = 0.1 + row * 0.04;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          const baseY = height * (0.72 + row * 0.065);
-          for (let x = 0; x <= width; x += 16) {
-            const y = baseY + Math.sin(x * 0.01 + wavePhase + row * 1.1) * (10 + row * 3);
-            if (x === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+      function syncHomeVars(themeId) {
+        const t = themes.find((x) => x.id === themeId) || themes[0];
+        if (!t) return;
+        const root = document.documentElement.style;
+        root.setProperty("--bg", t.bg);
+        root.setProperty("--fg", t.text || "#f3e9dc");
+        root.setProperty("--accent", t.accent || "#ffb000");
+        root.setProperty("--border", t.muted || "#5c4c40");
+        const hasCrt = Array.isArray(t.fx) && t.fx.includes("crt");
+        const fxMode = window.ToastyyFX ? window.ToastyyFX.getFx() : "full";
+        root.setProperty("--crt-opacity", fxMode === "off" ? "0" : (hasCrt ? "0.38" : "0.1"));
+      }
+
+      function applyHomeTheme(rawId, persist = true) {
+        const id = normalizeThemeId(rawId);
+        if (window.ToastyyFX && typeof window.ToastyyFX.setTheme === "function") {
+          window.ToastyyFX.setTheme(id, { persist });
+        }
+        syncHomeVars(id);
+        if (select) select.value = id;
+        if (persist) {
+          try { localStorage.setItem(STORAGE_KEY, id); } catch (_) {}
         }
       }
 
-      ctx.globalAlpha = 1;
-      requestAnimationFrame(draw);
-    }
+      function syncFxButton() {
+        if (!fxBtn || !window.ToastyyFX) return;
+        const mode = window.ToastyyFX.getFx();
+        fxBtn.textContent = mode === "full" ? "FX: HIGH" : (mode === "low" ? "FX: LOW" : "FX: OFF");
+        syncHomeVars(select ? select.value : window.ToastyyFX.getTheme());
+      }
 
-    select.addEventListener("change", (e) => applyTheme(e.target.value));
-    window.addEventListener("resize", resize);
+      populateThemeSelect();
 
-    resize();
-    let saved = "amber-crt";
-    try { saved = localStorage.getItem(STORAGE_KEY) || "amber-crt"; } catch (e) {}
-    applyTheme(saved);
-    requestAnimationFrame(draw);
+      let initial = window.ToastyyFX ? window.ToastyyFX.getTheme() : "amber";
+      try {
+        const legacySaved = localStorage.getItem(STORAGE_KEY);
+        if (!document.cookie.includes("toastyy_theme=") && legacySaved) {
+          initial = normalizeThemeId(legacySaved);
+        }
+      } catch (_) {}
+
+      applyHomeTheme(initial, false);
+      syncFxButton();
+
+      if (select) {
+        select.addEventListener("change", (e) => applyHomeTheme(e.target.value, true));
+      }
+      if (fxBtn && window.ToastyyFX) {
+        fxBtn.addEventListener("click", () => {
+          const cur = window.ToastyyFX.getFx();
+          const next = cur === "full" ? "low" : (cur === "low" ? "off" : "full");
+          window.ToastyyFX.setFx(next);
+          syncFxButton();
+        });
+      }
+      window.addEventListener("toastyy-fx-change", syncFxButton);
+    })();
 
     const HOME_BITCRUSH_WORKLET_CODE = `
       class ToastyyBitcrusher extends AudioWorkletProcessor {
@@ -1209,11 +1136,21 @@
       volumeGain: 0.75,
       bassAvg: 0.45,
       punchEnv: 0,
+      crushRoute: "bypass",
+      reverbConnected: false,
       fxParams: { hpf: 0, lpf: 1, reverb: 0, bass: 0, bitcrush: 0 },
+
+      isMobile() {
+        return Boolean(
+          (window.ToastyyFX && typeof window.ToastyyFX.isMobile === "function" && window.ToastyyFX.isMobile()) ||
+          window.innerWidth <= 768
+        );
+      },
 
       createReverbBuffer(actx) {
         const sr = actx.sampleRate;
-        const len = Math.floor(sr * 1.8);
+        const durSec = this.isMobile() ? 0.95 : 1.8;
+        const len = Math.floor(sr * durSec);
         const buf = actx.createBuffer(2, len, sr);
         for (let ch = 0; ch < 2; ch++) {
           const data = buf.getChannelData(ch);
@@ -1223,6 +1160,47 @@
           }
         }
         return buf;
+      },
+
+      setReverbConnected(shouldConnect) {
+        if (!this.actx || !this.crushOut || !this.wetGain || !this.analyser) return;
+        if (shouldConnect && !this.reverbConnected) {
+          if (!this.convolverNode) {
+            this.convolverNode = this.actx.createConvolver();
+            this.convolverNode.buffer = this.createReverbBuffer(this.actx);
+          }
+          try {
+            this.crushOut.connect(this.convolverNode);
+            this.convolverNode.connect(this.wetGain);
+            this.wetGain.connect(this.analyser);
+            this.reverbConnected = true;
+          } catch (_) {}
+        } else if (!shouldConnect && this.reverbConnected) {
+          try { this.crushOut.disconnect(this.convolverNode); } catch (_) {}
+          try { this.convolverNode.disconnect(this.wetGain); } catch (_) {}
+          try { this.wetGain.disconnect(this.analyser); } catch (_) {}
+          this.reverbConnected = false;
+        }
+      },
+
+      setCrushRoute(mode) {
+        if (!this.crushIn || !this.crushOut || this.crushRoute === mode) return;
+        try { this.crushIn.disconnect(); } catch (_) {}
+        if (this.crushShaper) { try { this.crushShaper.disconnect(); } catch (_) {} }
+        if (this.crushWorklet) { try { this.crushWorklet.disconnect(); } catch (_) {} }
+
+        if (mode === "worklet" && this.crushWorklet) {
+          this.crushIn.connect(this.crushWorklet);
+          this.crushWorklet.connect(this.crushOut);
+          this.crushRoute = "worklet";
+        } else if (mode === "shaper" && this.crushShaper) {
+          this.crushIn.connect(this.crushShaper);
+          this.crushShaper.connect(this.crushOut);
+          this.crushRoute = "shaper";
+        } else {
+          this.crushIn.connect(this.crushOut);
+          this.crushRoute = "bypass";
+        }
       },
 
       initBitcrushWorklet() {
@@ -1239,13 +1217,6 @@
             try {
               const node = new AudioWorkletNode(this.actx, "toastyy-bitcrusher");
               this.crushWorklet = node;
-              this.crushIn.connect(node);
-              node.connect(this.crushOut);
-              if (this.crushShaper) {
-                try { this.crushIn.disconnect(this.crushShaper); } catch (_) {}
-                try { this.crushShaper.disconnect(this.crushOut); } catch (_) {}
-                this.crushShaper.curve = null;
-              }
               this.crushWorkletReady = true;
               this.applyFxToNodes();
             } catch (_) {}
@@ -1273,17 +1244,35 @@
         this.hpfNode.frequency.setTargetAtTime(hpfFreq, now, 0.015);
         this.lpfNode.frequency.setTargetAtTime(lpfFreq, now, 0.015);
         this.bassNode.gain.setTargetAtTime(bassDb, now, 0.015);
-        this.wetGain.gain.setTargetAtTime(revMix, now, 0.02);
-        this.dryGain.gain.setTargetAtTime(1 - revMix * 0.15, now, 0.02);
 
-        if (this.crushWorkletReady && this.crushWorklet) {
-          const p = this.crushWorklet.parameters && this.crushWorklet.parameters.get("amount");
-          if (p) p.setTargetAtTime(crushAmt, now, 0.015);
-        } else if (this.crushShaper) {
-          const pct = Math.round(crushAmt * 100);
-          if (pct !== this.lastShaperPct) {
-            this.lastShaperPct = pct;
-            this.crushShaper.curve = makeHomeBitcrushCurve(crushAmt);
+        if (revMix > 0.004) {
+          this.setReverbConnected(true);
+          this.wetGain.gain.setTargetAtTime(revMix, now, 0.02);
+          this.dryGain.gain.setTargetAtTime(1 - revMix * 0.15, now, 0.02);
+        } else {
+          this.wetGain.gain.setTargetAtTime(0, now, 0.015);
+          this.dryGain.gain.setTargetAtTime(1, now, 0.015);
+          this.setReverbConnected(false);
+        }
+
+        if (crushAmt <= 0.005) {
+          this.setCrushRoute("bypass");
+          this.lastShaperPct = 0;
+        } else {
+          if (!this.crushWorkletReady && !this.crushWorkletLoading) {
+            this.initBitcrushWorklet();
+          }
+          if (this.crushWorkletReady && this.crushWorklet) {
+            this.setCrushRoute("worklet");
+            const p = this.crushWorklet.parameters && this.crushWorklet.parameters.get("amount");
+            if (p) p.setTargetAtTime(crushAmt, now, 0.015);
+          } else if (this.crushShaper) {
+            this.setCrushRoute("shaper");
+            const pct = Math.round(crushAmt * 100);
+            if (pct !== this.lastShaperPct) {
+              this.lastShaperPct = pct;
+              this.crushShaper.curve = makeHomeBitcrushCurve(crushAmt);
+            }
           }
         }
       },
@@ -1356,8 +1345,7 @@
 
             this.dryGain = this.actx.createGain();
             this.wetGain = this.actx.createGain();
-            this.convolverNode = this.actx.createConvolver();
-            this.convolverNode.buffer = this.createReverbBuffer(this.actx);
+            this.wetGain.gain.value = 0;
 
             this.analyser = this.actx.createAnalyser();
             this.analyser.fftSize = 1024;
@@ -1371,20 +1359,15 @@
             this.hpfNode.connect(this.lpfNode);
             this.lpfNode.connect(this.bassNode);
             this.bassNode.connect(this.crushIn);
-            this.crushIn.connect(this.crushShaper);
-            this.crushShaper.connect(this.crushOut);
+            this.crushIn.connect(this.crushOut);
+            this.crushRoute = "bypass";
 
             this.crushOut.connect(this.dryGain);
             this.dryGain.connect(this.analyser);
 
-            this.crushOut.connect(this.convolverNode);
-            this.convolverNode.connect(this.wetGain);
-            this.wetGain.connect(this.analyser);
-
             this.analyser.connect(this.masterGain);
             this.masterGain.connect(this.actx.destination);
 
-            this.initBitcrushWorklet();
             this.applyFxToNodes();
             this.applyMasterGain(this.volumeGain, true);
           }
@@ -1478,18 +1461,29 @@
       const barCount = 12;
       const heights = new Array(barCount).fill(0.12);
       let lastEqTime = 0;
+      let cachedAccent = "#9be0ff";
+      let cachedFg = "#ffffff";
+      function refreshEqColors() {
+        const rootStyle = getComputedStyle(document.documentElement);
+        cachedAccent = rootStyle.getPropertyValue("--accent").trim() || "#9be0ff";
+        cachedFg = rootStyle.getPropertyValue("--fg").trim() || "#ffffff";
+      }
+      refreshEqColors();
+      document.getElementById("theme-select")?.addEventListener("change", () => setTimeout(refreshEqColors, 0));
 
       function renderEq(now) {
         requestAnimationFrame(renderEq);
+        if (document.hidden) return;
         if (now - lastEqTime < 1000 / 8) return;
         lastEqTime = now;
 
         const w = eqCanvas.width;
         const h = eqCanvas.height;
-        eqCtx.clearRect(0, 0, w, h);
-
         const playing = toastAudioMeter.activeOnPlay && toastAudioMeter.audioEl && !toastAudioMeter.audioEl.paused;
         const vol = toastAudioMeter.getVolMultiplier();
+        if (!playing && heights.every((v) => v <= 0.13)) return;
+        eqCtx.clearRect(0, 0, w, h);
+
         const hasFreq = playing && vol > 0.001 && toastAudioMeter.analyser && toastAudioMeter.freqData &&
           toastAudioMeter.actx && toastAudioMeter.actx.state === "running";
         const usableBins = hasFreq ? Math.max(barCount, Math.floor(toastAudioMeter.freqData.length * 0.55)) : 0;
@@ -1515,10 +1509,6 @@
           heights[i] = heights[i] * 0.35 + target * 0.65;
         }
 
-        const rootStyle = getComputedStyle(document.documentElement);
-        const accent = rootStyle.getPropertyValue("--accent").trim() || "#9be0ff";
-        const fg = rootStyle.getPropertyValue("--fg").trim() || "#ffffff";
-
         const gap = 2;
         const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
 
@@ -1526,7 +1516,7 @@
           const bh = Math.max(2, Math.round(heights[i] * (h - 3)));
           const x = Math.round(i * (barW + gap));
           const y = h - bh - 1;
-          eqCtx.fillStyle = heights[i] > 0.72 ? fg : accent;
+          eqCtx.fillStyle = heights[i] > 0.72 ? cachedFg : cachedAccent;
           eqCtx.fillRect(x, y, Math.round(barW), bh);
         }
       }
@@ -1587,7 +1577,15 @@
         }, 70);
       }
 
+      let lastLogoTick = 0;
+
       function tickLogo(now) {
+        requestAnimationFrame(tickLogo);
+        if (document.hidden) return;
+        const mobile = toastAudioMeter.isMobile();
+        if (mobile && now - lastLogoTick < 32) return;
+        lastLogoTick = now;
+
         const { bassHit, loudness, playing } = toastAudioMeter.readNow();
 
         if (!playing) {
@@ -1597,12 +1595,11 @@
             wrapEl.style.setProperty("--pill-glow-b", "10px");
           }
 
-          if (now - lastSparkTime >= 520) {
+          if (document.documentElement.dataset.fx !== "off" && now - lastSparkTime >= (mobile ? 850 : 520)) {
             lastSparkTime = now;
             triggerGlyphSpark(0);
           }
 
-          requestAnimationFrame(tickLogo);
           return;
         }
 
@@ -1618,7 +1615,7 @@
 
         const logoGlow = (6 + loudness * 8 + punch * 28).toFixed(1);
         const logoSpread = (10 + loudness * 12 + punch * 46).toFixed(1);
-        const logoBloom = (loudness * 2.5 + punch * 13).toFixed(1);
+        const logoBloom = mobile ? "0" : (loudness * 2.5 + punch * 13).toFixed(1);
 
         logoEl.style.setProperty("--fx-x", dx + "px");
         logoEl.style.setProperty("--fx-y", dy + "px");
@@ -1640,12 +1637,10 @@
           lastHitSparkTime = now;
           lastSparkTime = now;
           triggerGlyphSpark(2 + Math.floor(punch * 3));
-        } else if (now - lastSparkTime >= 420) {
+        } else if (now - lastSparkTime >= (mobile ? 700 : 420)) {
           lastSparkTime = now;
           triggerGlyphSpark(0);
         }
-
-        requestAnimationFrame(tickLogo);
       }
 
       requestAnimationFrame(tickLogo);
