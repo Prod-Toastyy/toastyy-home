@@ -746,6 +746,41 @@
         font-size: 13px;
       }
     }
+
+    /* FX button: big tap target, always above everything */
+    .theme-picker { z-index: 40; }
+    .home-fx-btn {
+      min-height: 30px;
+      min-width: 78px;
+      padding: 6px 12px !important;
+      font-size: 12px !important;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      z-index: 41;
+    }
+
+    /* Phones: themes + FX pinned to the bottom, lighter logo rendering */
+    @media (max-width: 640px) {
+      body { padding-bottom: 76px; }
+      .theme-picker {
+        position: fixed !important;
+        left: 0; right: 0; bottom: 0;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px !important;
+        background: color-mix(in srgb, var(--bg) 92%, #000 8%);
+        border-top: 1px solid var(--border);
+      }
+      .theme-picker-head { width: auto !important; gap: 8px; flex: 0 0 auto; }
+      .theme-picker-label { display: none; }
+      .theme-picker select { flex: 1 1 auto; width: auto !important; max-width: none !important; min-height: 34px; }
+      .ascii-logo.trippy-anim.is-audio-active { filter: none; }
+    }
   </style>
 </head>
 <body>
@@ -1673,7 +1708,7 @@
         requestAnimationFrame(tickLogo);
         if (document.hidden) return;
         const mobile = toastAudioMeter.isMobile();
-        if (mobile && now - lastLogoTick < 32) return;
+        if (mobile && now - lastLogoTick < 50) return;
         const dt = lastLogoTick ? Math.min(0.05, Math.max(0.008, (now - lastLogoTick) / 1000)) : 0.016;
         lastLogoTick = now;
 
@@ -1872,9 +1907,10 @@
       }
 
       function commitPlaybackRate(rate, immediate = false) {
-        const clamped = Math.max(0.65, Math.min(1.35, Number(rate.toFixed(2))));
-        if (!immediate && Math.abs(clamped - lastAppliedRate) < 0.02) return;
-        const minGap = toastAudioMeter.isMobile() ? 95 : 30;
+        const mob = toastAudioMeter.isMobile();
+        const clamped = Math.max(mob ? 0.85 : 0.65, Math.min(1.35, Number(rate.toFixed(2))));
+        if (!immediate && Math.abs(clamped - lastAppliedRate) < (mob ? 0.04 : 0.02)) return;
+        const minGap = toastAudioMeter.isMobile() ? 140 : 30;
         const now = performance.now();
         if (pendingRateTimer) {
           clearTimeout(pendingRateTimer);
