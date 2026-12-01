@@ -952,6 +952,14 @@
 
       if (window.ToastyyFX && typeof window.ToastyyFX.init === "function") {
         window.ToastyyFX.init({ current: "home", mountBar: false, manageTheme: true, fxCanvas: true, fxZIndex: 0 });
+        // Home page FX defaults automatically to ON (High) on PC only, and OFF on mobile
+        const HOME_FX_KEY = "toastyy_home_fx_v1";
+        let homeFxPref = null;
+        try { homeFxPref = localStorage.getItem(HOME_FX_KEY); } catch (_) {}
+        const isMobile = typeof window.ToastyyFX.isMobile === "function" && window.ToastyyFX.isMobile();
+        const autoFx = isMobile ? "off" : "full";
+        const initialFx = (homeFxPref === "full" || homeFxPref === "low" || homeFxPref === "off") ? homeFxPref : autoFx;
+        window.ToastyyFX.setFx(initialFx, { persist: false });
       }
 
       const themes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
@@ -1039,7 +1047,8 @@
         fxBtn.addEventListener("click", () => {
           const cur = window.ToastyyFX.getFx();
           const next = cur === "full" ? "low" : (cur === "low" ? "off" : "full");
-          window.ToastyyFX.setFx(next);
+          try { localStorage.setItem("toastyy_home_fx_v1", next); } catch (_) {}
+          window.ToastyyFX.setFx(next, { persist: false });
           syncFxButton();
         });
       }
@@ -1135,6 +1144,9 @@
       activeOnPlay: false,
       volumeGain: 0.75,
       bassAvg: 0.45,
+      prevLow: 0,
+      peakRef: 0.65,
+      lastHitAt: 0,
       punchEnv: 0,
       crushRoute: "bypass",
       reverbConnected: false,
@@ -1390,6 +1402,7 @@
       deactivate() {
         this.activeOnPlay = false;
         this.punchEnv = 0;
+        this.prevLow = 0;
       },
 
       getVolMultiplier() {
@@ -1397,44 +1410,55 @@
         return Math.max(0, Math.min(1, Number(this.volumeGain) || 0));
       },
 
-      // Homepage-only punchy 808 peak detector (stays calm on steady mids/hats, slams on heavy sub-bass hits)
-      readNow() {
+      // Musical kick / 808 onset detector: triggers ONLY on true rising bass-hit spikes,
+      // ignoring flat sustained background bass so the logo bounces strictly with the groove.
+      readNow(now = performance.now()) {
         if (!this.activeOnPlay || !this.audioEl || this.audioEl.paused) {
           this.punchEnv = 0;
-          return { bassHit: 0, loudness: 0, playing: false };
+          this.prevLow = 0;
+          return { beatSpike: 0, bassHit: 0, loudness: 0, playing: false };
         }
 
         const vol = this.getVolMultiplier();
         if (vol <= 0.001) {
           this.punchEnv = 0;
-          return { bassHit: 0, loudness: 0, playing: true };
+          return { beatSpike: 0, bassHit: 0, loudness: 0, playing: true };
         }
 
         if (this.analyser && this.freqData && this.timeData && this.actx && this.actx.state === "running") {
           this.analyser.getByteFrequencyData(this.freqData);
           this.analyser.getByteTimeDomainData(this.timeData);
 
-          // Sub-bass & 808 punch window (~43Hz - 172Hz at 44.1kHz with fftSize=1024)
+          // Focused kick + 808 punch band (~43Hz - 180Hz at 44.1kHz with fftSize=1024)
           const b1 = this.freqData[1] / 255;
           const b2 = this.freqData[2] / 255;
           const b3 = this.freqData[3] / 255;
-          const subBass = b1 * 0.45 + b2 * 0.35 + b3 * 0.20;
+          const b4 = this.freqData[4] / 255;
+          const low = b1 * 0.28 + b2 * 0.40 + b3 * 0.22 + b4 * 0.10;
 
-          this.bassAvg = this.bassAvg * 0.90 + subBass * 0.10;
-          const flux = Math.max(0, subBass - this.bassAvg * 1.08);
-          const heavy = subBass > 0.70 ? (subBass - 0.70) / 0.30 : 0;
+          const rise = low - this.prevLow;
+          this.prevLow = low;
 
-          let rawPunch = 0;
-          if (subBass > 0.58) {
-            const transient = Math.min(1, flux * 5.6);
-            const slam = Math.pow(heavy, 1.35);
-            rawPunch = Math.min(1, slam * 0.85 + transient * 0.95) * vol;
-          }
+          // Adaptive floor rises with sustained background bass so steady rumble never triggers
+          this.bassAvg = this.bassAvg * 0.87 + low * 0.13;
+          this.peakRef = Math.max(low, this.peakRef * 0.996, 0.56);
 
-          if (rawPunch > this.punchEnv) {
-            this.punchEnv = rawPunch;
+          const aboveFloor = low - this.bassAvg;
+          let beatSpike = 0;
+
+          // Refractory 155ms cooldown + rising attack edge + stands cleanly above bass floor
+          if (
+            now - this.lastHitAt >= 155 &&
+            low >= Math.max(0.55, this.peakRef * 0.72) &&
+            rise > 0.05 &&
+            aboveFloor > 0.075
+          ) {
+            this.lastHitAt = now;
+            const raw = (aboveFloor - 0.055) * 4.1 + (rise - 0.035) * 3.2;
+            beatSpike = Math.max(0.32, Math.min(1, raw)) * vol;
+            this.punchEnv = Math.max(this.punchEnv, beatSpike);
           } else {
-            this.punchEnv *= 0.78;
+            this.punchEnv *= 0.82;
             if (this.punchEnv < 0.015) this.punchEnv = 0;
           }
 
@@ -1444,12 +1468,12 @@
             sqSum += centered * centered;
           }
           const rms = Math.sqrt(sqSum / this.timeData.length);
-          const loudness = Math.min(1, rms * 2.4) * vol;
+          const loudness = Math.min(1, rms * 2.2) * vol;
 
-          return { bassHit: this.punchEnv, loudness, playing: true };
+          return { beatSpike, bassHit: this.punchEnv, loudness, playing: true };
         }
 
-        return { bassHit: 0, loudness: 0, playing: true };
+        return { beatSpike: 0, bassHit: 0, loudness: 0, playing: true };
       }
     };
 
@@ -1578,17 +1602,31 @@
       }
 
       let lastLogoTick = 0;
+      let bounceY = 0;
+      let bounceVel = 0;
+      let scalePop = 0;
+      let shakeAmp = 0;
+      let shakePhase = 0;
+      let glowImpulse = 0;
+      let smoothLoudness = 0;
 
       function tickLogo(now) {
         requestAnimationFrame(tickLogo);
         if (document.hidden) return;
         const mobile = toastAudioMeter.isMobile();
         if (mobile && now - lastLogoTick < 32) return;
+        const dt = lastLogoTick ? Math.min(0.05, Math.max(0.008, (now - lastLogoTick) / 1000)) : 0.016;
         lastLogoTick = now;
 
-        const { bassHit, loudness, playing } = toastAudioMeter.readNow();
+        const { beatSpike, loudness, playing } = toastAudioMeter.readNow(now);
 
         if (!playing) {
+          bounceY = 0;
+          bounceVel = 0;
+          scalePop = 0;
+          shakeAmp = 0;
+          glowImpulse = 0;
+          smoothLoudness = 0;
           logoEl.classList.remove("is-audio-active");
           if (wrapEl) {
             wrapEl.style.setProperty("--pill-glow-a", "6px");
@@ -1605,17 +1643,56 @@
 
         logoEl.classList.add("is-audio-active");
 
-        // Dead-calm baseline on quiet parts, hard slam on heavy 808 peaks
-        const punch = bassHit > 0.05 ? bassHit : 0;
-        const dy = (-punch * 15.5).toFixed(2);
-        const dx = punch > 0.16 ? ((Math.random() * 2 - 1) * punch * 6.0).toFixed(2) : "0";
-        const sx = (1 + punch * 0.085).toFixed(3);
-        const sy = (1 + punch * 0.045).toFixed(3);
-        const rot = punch > 0.32 ? ((Math.random() * 2 - 1) * punch * 1.35).toFixed(2) : "0";
+        // Trigger crisp groove bounce ONLY on true kick / 808 hit spikes (never on sustained background bass)
+        if (beatSpike > 0) {
+          bounceVel = Math.min(bounceVel, -(175 + beatSpike * 255));
+          scalePop = Math.max(scalePop, 0.022 + beatSpike * 0.062);
+          glowImpulse = Math.max(glowImpulse, beatSpike);
 
-        const logoGlow = (6 + loudness * 8 + punch * 28).toFixed(1);
-        const logoSpread = (10 + loudness * 12 + punch * 46).toFixed(1);
-        const logoBloom = mobile ? "0" : (loudness * 2.5 + punch * 13).toFixed(1);
+          // Big bass hit spikes get a brief, damped physical impact shake + spark burst
+          if (beatSpike > 0.52) {
+            shakeAmp = Math.max(shakeAmp, (beatSpike - 0.44) * 9.5);
+            shakePhase = 0;
+            if (now - lastHitSparkTime >= 160) {
+              lastHitSparkTime = now;
+              lastSparkTime = now;
+              triggerGlyphSpark(1 + Math.floor(beatSpike * 3));
+            }
+          }
+        }
+
+        // Damped harmonic spring pulls logo smoothly back to rest in rhythm with the beat
+        const springForce = -270 * bounceY - 21 * bounceVel;
+        bounceVel += springForce * dt;
+        bounceY += bounceVel * dt;
+        if (Math.abs(bounceY) < 0.04 && Math.abs(bounceVel) < 0.5) {
+          bounceY = 0;
+          bounceVel = 0;
+        }
+
+        scalePop *= Math.exp(-11.5 * dt);
+        if (scalePop < 0.0005) scalePop = 0;
+
+        if (shakeAmp > 0.05) {
+          shakePhase += dt * 78;
+          shakeAmp *= Math.exp(-26 * dt);
+        } else {
+          shakeAmp = 0;
+        }
+
+        glowImpulse *= Math.exp(-7.5 * dt);
+        if (glowImpulse < 0.005) glowImpulse = 0;
+        smoothLoudness = smoothLoudness * 0.88 + loudness * 0.12;
+
+        const dx = (Math.sin(shakePhase) * shakeAmp).toFixed(2);
+        const dy = Math.max(-18, Math.min(6, bounceY)).toFixed(2);
+        const sx = (1 + scalePop).toFixed(3);
+        const sy = (1 + scalePop * 0.65).toFixed(3);
+        const rot = (Math.sin(shakePhase * 0.7) * shakeAmp * 0.16).toFixed(2);
+
+        const logoGlow = (6 + smoothLoudness * 6 + glowImpulse * 24).toFixed(1);
+        const logoSpread = (10 + smoothLoudness * 9 + glowImpulse * 38).toFixed(1);
+        const logoBloom = mobile ? "0" : (smoothLoudness * 1.8 + glowImpulse * 11).toFixed(1);
 
         logoEl.style.setProperty("--fx-x", dx + "px");
         logoEl.style.setProperty("--fx-y", dy + "px");
@@ -1627,19 +1704,10 @@
         logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
 
         if (wrapEl) {
-          const pillGlowA = (6 + loudness * 6 + punch * 18).toFixed(1);
-          const pillGlowB = (10 + loudness * 10 + punch * 28).toFixed(1);
+          const pillGlowA = (6 + smoothLoudness * 4 + glowImpulse * 15).toFixed(1);
+          const pillGlowB = (10 + smoothLoudness * 7 + glowImpulse * 24).toFixed(1);
           wrapEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
           wrapEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
-        }
-
-        if (punch > 0.44 && now - lastHitSparkTime >= 140) {
-          lastHitSparkTime = now;
-          lastSparkTime = now;
-          triggerGlyphSpark(2 + Math.floor(punch * 3));
-        } else if (now - lastSparkTime >= (mobile ? 700 : 420)) {
-          lastSparkTime = now;
-          triggerGlyphSpark(0);
         }
       }
 
@@ -1708,8 +1776,40 @@
       let xyNormX = 0;
       let xyNormY = 0;
       let draggingXY = false;
+      let xyRect = null;
+      let lastAppliedRate = 1;
+      let lastRateApplyMs = 0;
+      let pendingRateTimer = 0;
+      const lcdScreenEl = document.querySelector(".ipod-lcd-screen");
 
-      function applyXYPad(nx, ny) {
+      if ("preservesPitch" in audio) {
+        audio.preservesPitch = false;
+      }
+
+      function commitPlaybackRate(rate, immediate = false) {
+        const clamped = Math.max(0.65, Math.min(1.35, Number(rate.toFixed(2))));
+        if (!immediate && Math.abs(clamped - lastAppliedRate) < 0.02) return;
+        const minGap = toastAudioMeter.isMobile() ? 95 : 30;
+        const now = performance.now();
+        if (pendingRateTimer) {
+          clearTimeout(pendingRateTimer);
+          pendingRateTimer = 0;
+        }
+        if (immediate || now - lastRateApplyMs >= minGap) {
+          lastRateApplyMs = now;
+          lastAppliedRate = clamped;
+          try { audio.playbackRate = clamped; } catch (_) {}
+        } else {
+          pendingRateTimer = setTimeout(() => {
+            pendingRateTimer = 0;
+            lastRateApplyMs = performance.now();
+            lastAppliedRate = clamped;
+            try { audio.playbackRate = clamped; } catch (_) {}
+          }, minGap - (now - lastRateApplyMs));
+        }
+      }
+
+      function applyXYPad(nx, ny, { immediate = false } = {}) {
         xyNormX = Math.max(-1, Math.min(1, nx));
         xyNormY = Math.max(-1, Math.min(1, ny));
 
@@ -1721,17 +1821,13 @@
         }
 
         const rate = Number((1 + xyNormX * 0.35).toFixed(2));
-        audio.playbackRate = rate;
-        if ("preservesPitch" in audio) {
-          audio.preservesPitch = false;
-        }
+        commitPlaybackRate(rate, immediate);
 
         const tonePct = Math.round(xyNormY * 100);
-        const brightness = (1 + xyNormY * 0.1).toFixed(2);
-        const contrast = (1 + Math.abs(xyNormY) * 0.06).toFixed(2);
-        const lcdScreen = document.querySelector(".ipod-lcd-screen");
-        if (lcdScreen) {
-          lcdScreen.style.filter = `brightness(${brightness}) contrast(${contrast})`;
+        if (lcdScreenEl && (!draggingXY || !toastAudioMeter.isMobile())) {
+          const brightness = (1 + xyNormY * 0.1).toFixed(2);
+          const contrast = (1 + Math.abs(xyNormY) * 0.06).toFixed(2);
+          lcdScreenEl.style.filter = `brightness(${brightness}) contrast(${contrast})`;
         }
 
         if (xySpeedReadout) xySpeedReadout.textContent = `SPD ${rate.toFixed(2)}x`;
@@ -1740,40 +1836,51 @@
 
       function updateXYFromClient(clientX, clientY) {
         if (!xyPad) return;
-        const rect = xyPad.getBoundingClientRect();
+        const rect = xyRect || xyPad.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const relX = (clientX - rect.left) / rect.width;
         const relY = (clientY - rect.top) / rect.height;
         applyXYPad(relX * 2 - 1, 1 - relY * 2);
       }
 
+      function endXYDrag(e) {
+        if (!draggingXY) return;
+        draggingXY = false;
+        xyRect = null;
+        if (e && xyPad && typeof xyPad.releasePointerCapture === "function") {
+          try { xyPad.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        applyXYPad(xyNormX, xyNormY, { immediate: true });
+      }
+
       if (xyPad) {
         xyPad.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           draggingXY = true;
-          xyPad.setPointerCapture(e.pointerId);
+          xyRect = xyPad.getBoundingClientRect();
+          try { xyPad.setPointerCapture(e.pointerId); } catch (_) {}
           updateXYFromClient(e.clientX, e.clientY);
         });
         xyPad.addEventListener("pointermove", (e) => {
           if (!draggingXY) return;
+          e.preventDefault();
           updateXYFromClient(e.clientX, e.clientY);
         });
-        xyPad.addEventListener("pointerup", () => {
-          draggingXY = false;
-        });
-        xyPad.addEventListener("pointercancel", () => {
-          draggingXY = false;
-        });
-        xyPad.addEventListener("dblclick", () => applyXYPad(0, 0));
+        xyPad.addEventListener("pointerup", endXYDrag);
+        xyPad.addEventListener("pointercancel", endXYDrag);
+        xyPad.addEventListener("lostpointercapture", endXYDrag);
+        xyPad.addEventListener("dblclick", () => applyXYPad(0, 0, { immediate: true }));
       }
 
       if (xyResetBtn) {
         xyResetBtn.addEventListener("click", (e) => {
           e.stopPropagation();
-          applyXYPad(0, 0);
+          applyXYPad(0, 0, { immediate: true });
         });
       }
 
-      applyXYPad(0, 0);
+      applyXYPad(0, 0, { immediate: true });
 
       // 5-Knob FX Controller inside slide-out FX drawer
       const knobState = {
@@ -2098,7 +2205,14 @@
         }
       }
 
-      playBtn.addEventListener("click", () => {
+      playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        draggingXY = false;
+        xyRect = null;
+        if (pendingRateTimer) {
+          clearTimeout(pendingRateTimer);
+          pendingRateTimer = 0;
+        }
         if (!audio.src) selectTrack(current, false);
         if (audio.paused) {
           playCurrent();
