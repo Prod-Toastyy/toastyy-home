@@ -101,6 +101,39 @@ body {
   right: 16px;
   bottom: 16px;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.theme-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+  user-select: none;
+  padding-left: 2px;
+}
+
+.theme-picker-label .theme-prompt {
+  opacity: 0.85;
+}
+
+.theme-picker-label .theme-cursor {
+  display: inline-block;
+  animation: theme-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes theme-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 .theme-picker select {

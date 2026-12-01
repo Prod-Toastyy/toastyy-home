@@ -6,38 +6,21 @@
   <title>Toastyy — toastyy.art</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>🍞</text></svg>">
-  <script defer src="toastyy-fx.js"></script>
-  <script defer src="music-deck.js"></script>
   <style>
-    #toastyy-bar {
-      --bg-page: var(--bg);
-      --bg-surface: color-mix(in srgb, var(--bg) 92%, #ffffff 8%);
-      --bg-card: color-mix(in srgb, var(--bg) 86%, #ffffff 14%);
-      --bg-card-hover: color-mix(in srgb, var(--bg) 76%, var(--accent) 24%);
-      --hud-bg: color-mix(in srgb, var(--bg) 92%, transparent);
-      --text-main: var(--fg);
-      --text-muted: color-mix(in srgb, var(--fg) 72%, var(--bg) 28%);
-      --accent-ink: var(--bg);
-      --border-subtle: color-mix(in srgb, var(--border) 65%, transparent);
-      --border-strong: var(--border);
-    }
-
     .wrap {
       width: 100%;
-      flex: 1 1 auto;
+      min-height: 100vh;
       max-width: 780px;
       margin: 0 auto;
       padding: 28px 16px 86px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 20px;
+      gap: 16px;
     }
 
     #toast-ascii-logo {
-      margin-top: 0;
-      margin-bottom: 12px;
+      margin-top: clamp(54px, 11vh, 115px);
     }
 
     .links {
@@ -138,7 +121,7 @@
     .toast-modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 120;
+      z-index: 30;
       display: none;
       place-items: center;
       padding: 20px;
@@ -222,23 +205,410 @@
       font-size: 11.5px;
     }
 
+    /* Compact 2000s Pocket MP3 Player with Theme-Reactive Blue LCD */
+    #toast-music-wrap {
+      --pill-glow-a: 6px;
+      --pill-glow-b: 10px;
+      --lcd-top: color-mix(in srgb, #1b5ca8 62%, var(--accent) 38%);
+      --lcd-mid: color-mix(in srgb, #13488a 68%, var(--accent) 32%);
+      --lcd-bot: color-mix(in srgb, #0b2d5c 72%, var(--bg) 28%);
+      --lcd-border: color-mix(in srgb, #6ab8ff 58%, var(--accent) 42%);
+      --lcd-ink: #eaf7ff;
+      --lcd-dim: color-mix(in srgb, #9fd4ff 65%, var(--fg) 35%);
+      --lcd-bar: color-mix(in srgb, #9be0ff 55%, var(--accent) 45%);
+      position: relative;
+      width: 100%;
+      max-width: 318px;
+      margin-top: auto;
+      z-index: 4;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: linear-gradient(165deg, color-mix(in srgb, #272c35 76%, var(--bg) 24%) 0%, color-mix(in srgb, #161920 75%, var(--bg) 25%) 100%);
+      border: 1px solid color-mix(in srgb, #485266 55%, var(--accent) 45%);
+      color: var(--fg);
+      will-change: box-shadow;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 var(--pill-glow-a) color-mix(in srgb, var(--accent) 32%, transparent),
+        0 0 var(--pill-glow-b) color-mix(in srgb, #2480e0 20%, var(--accent) 18%),
+        0 7px 18px rgba(0, 0, 0, 0.62);
+      transition: border-color 0.25s ease;
+    }
+
+    #toast-music-wrap > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .ipod-lcd-screen {
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: linear-gradient(180deg, var(--lcd-top) 0%, var(--lcd-mid) 55%, var(--lcd-bot) 100%);
+      border: 1px solid var(--lcd-border);
+      box-shadow:
+        inset 0 0 10px color-mix(in srgb, #84ceff 36%, var(--accent) 28%),
+        inset 0 1px 2px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .ipod-lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(4, 18, 42, 0.45) 3px,
+        rgba(4, 18, 42, 0.45) 4px
+      );
+    }
+
+    .ipod-lcd-screen > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Slide-out Drawers inside MP3 Deck (XY, FX, Playlist) */
+    .toast-slide-drawer {
+      display: none;
+      width: 100%;
+      padding: 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, #092246 78%, var(--bg) 22%);
+      border: 1px solid var(--lcd-border);
+      color: var(--lcd-ink);
+      animation: toast-drawer-slide 0.16s ease-out;
+    }
+
+    .toast-slide-drawer.open {
+      display: block;
+    }
+
+    @keyframes toast-drawer-slide {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .toast-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      color: var(--lcd-dim);
+      margin-bottom: 5px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(159, 212, 255, 0.28);
+    }
+
+    .drawer-mini-btn {
+      background: rgba(12, 46, 92, 0.75);
+      color: var(--lcd-ink);
+      border: 1px solid rgba(159, 212, 255, 0.36);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: inherit;
+      font-size: 8.5px;
+      cursor: pointer;
+    }
+
+    .drawer-mini-btn:hover {
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .xy-pad {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      border-radius: 5px;
+      background:
+        linear-gradient(to right, transparent calc(50% - 0.5px), rgba(159, 212, 255, 0.26) 50%, transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(159, 212, 255, 0.26) 50%, transparent calc(50% + 0.5px)),
+        radial-gradient(circle at center, rgba(155, 224, 255, 0.18), transparent 72%),
+        rgba(6, 22, 46, 0.75);
+      border: 1px solid rgba(159, 212, 255, 0.35);
+      cursor: crosshair;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .xy-puck {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      margin-left: -5.5px;
+      margin-top: -5.5px;
+      border-radius: 50%;
+      background: var(--lcd-bar);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 6px rgba(155, 224, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .xy-readout {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 8.5px;
+      color: var(--lcd-dim);
+    }
+
+    .fx-knob-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+      padding-top: 2px;
+    }
+
+    .fx-knob-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .fx-knob-dial {
+      --angle: -135deg;
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--lcd-ink) 26%, var(--lcd-mid) 74%), var(--lcd-bot));
+      border: 1.5px solid var(--lcd-border);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 2px 5px rgba(0, 0, 0, 0.45);
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .fx-knob-dial:hover,
+    .fx-knob-dial.is-dragging {
+      border-color: #ffffff;
+      box-shadow: 0 0 6px rgba(155, 224, 255, 0.4);
+    }
+
+    .fx-knob-dial::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      width: 2px;
+      height: 8px;
+      margin-left: -1px;
+      border-radius: 2px;
+      background: #ffffff;
+      transform-origin: 50% 11px;
+      transform: rotate(var(--angle));
+    }
+
+    .fx-knob-name {
+      font-size: 7px;
+      letter-spacing: 0.02em;
+      color: var(--lcd-ink);
+      white-space: nowrap;
+    }
+
+    .fx-knob-val {
+      font-size: 7px;
+      color: var(--lcd-dim);
+      white-space: nowrap;
+    }
+
+    .toast-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 118px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .toast-track-item {
+      display: block;
+      width: 100%;
+      flex-shrink: 0;
+      text-align: left;
+      background: color-mix(in srgb, #0c2e5c 75%, var(--bg) 25%);
+      color: var(--lcd-ink);
+      border: 1px solid rgba(159, 212, 255, 0.24);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 10px;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .toast-track-item-inner {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    .toast-track-item:hover,
+    .toast-track-item:focus-visible,
+    .toast-track-item.active {
+      border-color: var(--lcd-bar);
+      color: #ffffff;
+      background: color-mix(in srgb, #2d80e0 55%, var(--accent) 45%);
+      outline: none;
+    }
+
+    .toast-deck-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--lcd-dim);
+    }
+
+    .toast-deck-now {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      flex: 1;
+    }
+
+    #toast-now-playing-box {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--lcd-ink);
+      text-shadow: 0 0 4px color-mix(in srgb, #ade0ff 30%, var(--accent) 20%);
+    }
+
+    #toast-now-playing {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    .ipod-lcd-subrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 14px;
+    }
+
+    #toast-eq-canvas {
+      display: block;
+      width: 96px;
+      height: 14px;
+      flex-shrink: 0;
+      border-radius: 3px;
+      background: color-mix(in srgb, #06162e 70%, var(--bg) 30%);
+      border: 1px solid rgba(159, 212, 255, 0.3);
+    }
+
+    #toast-seek {
+      flex: 1;
+      min-width: 36px;
+      height: 12px;
+      accent-color: var(--lcd-bar);
+      cursor: pointer;
+    }
+
+    .toast-deck-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .toast-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .toast-sliders-group {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
     .toast-btn {
       background: color-mix(in srgb, #232832 82%, var(--bg) 18%);
       color: var(--fg);
       border: 1px solid color-mix(in srgb, #485266 60%, var(--border) 40%);
       border-radius: 5px;
-      padding: 4px 8px;
+      padding: 3px 5px;
       font-family: inherit;
-      font-size: 11px;
+      font-size: 9px;
       cursor: pointer;
-      line-height: 1.2;
+      line-height: 1.15;
       transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
 
-    .toast-btn:hover {
+    .toast-btn:hover,
+    .toast-btn[aria-expanded="true"] {
       border-color: var(--accent);
       color: var(--accent);
       background: color-mix(in srgb, #2d3544 75%, var(--accent) 25%);
+    }
+
+    #toast-play-toggle {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 3px 6px;
+    }
+
+    .toast-pill-vol {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 8px;
+      color: var(--fg);
+      opacity: 0.85;
+    }
+
+    #toast-volume {
+      width: 36px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toast-soundcloud-link {
+      font-size: 9px;
+      color: var(--lcd-dim);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .toast-soundcloud-link:hover {
+      color: #ffffff;
     }
 
     @keyframes toast-sparkle-shift {
@@ -273,6 +643,7 @@
       --fx-y: 0px;
       --fx-scale-x: 1;
       --fx-scale-y: 1;
+      --fx-rot: 0deg;
       --fx-glow: 7px;
       --fx-spread: 14px;
       --fx-bloom: 0px;
@@ -283,27 +654,29 @@
 
     .ascii-logo.trippy-anim.is-audio-active {
       animation: none;
-      transform: translate3d(var(--fx-x), var(--fx-y), 0) scale(var(--fx-scale-x), var(--fx-scale-y));
-      filter: drop-shadow(0 0 var(--fx-bloom) color-mix(in srgb, var(--accent) 42%, transparent));
+      transform: translate3d(var(--fx-x), var(--fx-y), 0) rotate(var(--fx-rot)) scale(var(--fx-scale-x), var(--fx-scale-y));
+      filter: drop-shadow(0 0 var(--fx-bloom) color-mix(in srgb, var(--accent) 52%, transparent));
       text-shadow:
-        0 0 var(--fx-glow) color-mix(in srgb, var(--accent) 55%, transparent),
-        0 0 var(--fx-spread) color-mix(in srgb, var(--fg) 32%, transparent);
+        0 0 var(--fx-glow) color-mix(in srgb, var(--accent) 68%, transparent),
+        0 0 var(--fx-spread) color-mix(in srgb, var(--fg) 38%, transparent);
     }
 
     .ascii-glitch-spark {
       color: var(--fg);
-      opacity: 0.85;
-      text-shadow: 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent);
+      opacity: 0.88;
+      text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
     }
 
     /* Mobile layout fixes so controls and theme picker never smash together */
     @media (max-width: 640px) {
       .wrap {
-        padding: 20px 12px 26px;
-        gap: 16px;
+        min-height: auto;
+        padding: 16px 12px 26px;
+        gap: 12px;
       }
 
       #toast-ascii-logo {
+        margin-top: clamp(28px, 6vh, 52px);
         font-size: clamp(5px, 1.55vw, 10px);
         line-height: 1.1;
         max-width: 100%;
@@ -327,6 +700,32 @@
         min-width: 190px;
       }
 
+      #toast-music-wrap {
+        max-width: 304px;
+        margin-top: 6px;
+        padding: 8px 9px;
+        gap: 6px;
+      }
+
+      .toast-deck-controls {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 5px;
+      }
+
+      .toast-btn-group {
+        gap: 3px;
+      }
+
+      .toast-btn-group .toast-btn {
+        padding: 4px 5px;
+        font-size: 8.5px;
+      }
+
+      #toast-volume {
+        width: 34px;
+      }
+
       .theme-picker {
         position: static;
         width: 100%;
@@ -334,7 +733,8 @@
         margin: 4px auto 20px;
         padding: 0 12px;
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
       }
 
       .theme-picker select {
@@ -377,6 +777,105 @@
 
       <button type="button" id="btn-open-info" class="nav-link-btn">Info</button>
     </nav>
+
+    <div id="toast-music-wrap" aria-label="Pocket MP3 Player">
+      <div class="ipod-lcd-screen">
+        <div class="toast-deck-header">
+          <div class="toast-deck-now">
+            <span id="toast-now-playing-box" title="Loading...">
+              <span id="toast-now-playing">Loading...</span>
+            </span>
+          </div>
+          <a
+            class="toast-soundcloud-link"
+            href="https://soundcloud.com/cheftoasty"
+            target="_blank"
+            rel="noopener noreferrer"
+          >SC ↗</a>
+        </div>
+
+        <div class="ipod-lcd-subrow">
+          <canvas id="toast-eq-canvas" width="96" height="14" aria-hidden="true"></canvas>
+          <input id="toast-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+        </div>
+
+        <div id="toast-xy-drawer" class="toast-slide-drawer">
+          <div class="toast-drawer-head">
+            <span>X/Y PAD</span>
+            <button type="button" id="xy-reset-btn" class="drawer-mini-btn">Reset</button>
+          </div>
+          <div id="xy-pad" class="xy-pad" role="slider" aria-label="X Speed and Y Tone Pad" tabindex="0">
+            <div id="xy-puck" class="xy-puck"></div>
+          </div>
+          <div class="xy-readout">
+            <span id="xy-speed-readout">SPD 1.00x</span>
+            <span id="xy-tone-readout">TONE 0%</span>
+          </div>
+        </div>
+
+        <div id="toast-fx-drawer" class="toast-slide-drawer">
+          <div class="toast-drawer-head">
+            <span>FX KNOBS</span>
+            <button type="button" id="fx-reset-btn" class="drawer-mini-btn">Flat</button>
+          </div>
+          <div class="fx-knob-grid">
+            <div class="fx-knob-slot">
+              <div id="knob-hpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="High Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <span class="fx-knob-name">HI-PASS</span>
+              <span id="val-hpf" class="fx-knob-val">20Hz</span>
+            </div>
+            <div class="fx-knob-slot">
+              <div id="knob-lpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Low Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+              <span class="fx-knob-name">LOW-PASS</span>
+              <span id="val-lpf" class="fx-knob-val">20kHz</span>
+            </div>
+            <div class="fx-knob-slot">
+              <div id="knob-reverb" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Reverb" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <span class="fx-knob-name">REVERB</span>
+              <span id="val-reverb" class="fx-knob-val">0%</span>
+            </div>
+            <div class="fx-knob-slot">
+              <div id="knob-bass" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bass Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <span class="fx-knob-name">BASS</span>
+              <span id="val-bass" class="fx-knob-val">+0.0dB</span>
+            </div>
+            <div class="fx-knob-slot">
+              <div id="knob-bitcrush" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bitcrush" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <span class="fx-knob-name">CRUSH</span>
+              <span id="val-bitcrush" class="fx-knob-val">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="toast-music-drawer" class="toast-slide-drawer">
+          <div class="toast-drawer-head">
+            <span>TRACKS</span>
+            <span id="toast-time-readout">0:00 / 0:00</span>
+          </div>
+          <div class="toast-track-list" id="toast-track-list"></div>
+        </div>
+      </div>
+
+      <div class="toast-deck-controls">
+        <div class="toast-btn-group">
+          <button id="toast-play-toggle" class="toast-btn" type="button">Play</button>
+          <button id="toast-prev-btn" class="toast-btn" type="button" title="Previous">Prev</button>
+          <button id="toast-next-btn" class="toast-btn" type="button" title="Next">Next</button>
+          <button id="toast-xy-btn" class="toast-btn" type="button" title="X/Y Pad" aria-expanded="false" aria-controls="toast-xy-drawer">XY</button>
+          <button id="toast-fx-btn" class="toast-btn" type="button" title="FX Knobs" aria-expanded="false" aria-controls="toast-fx-drawer">FX</button>
+          <button id="toast-list-btn" class="toast-btn" type="button" title="Playlist" aria-expanded="false" aria-controls="toast-music-drawer">List</button>
+        </div>
+
+        <div class="toast-sliders-group">
+          <span class="toast-pill-vol" title="Volume">
+            <span>VOL</span>
+            <input id="toast-volume" type="range" min="0" max="100" value="75" step="1" aria-label="Volume">
+          </span>
+        </div>
+      </div>
+
+      <audio id="toast-audio" preload="metadata" playsinline></audio>
+    </div>
   </main>
 
 <!-- Info Pop-Up Card -->
@@ -401,7 +900,9 @@
   </div>
 
   <div class="theme-picker">
-    <label for="theme-select" class="sr-only">Theme</label>
+    <label for="theme-select" class="theme-picker-label">
+      <span class="theme-prompt" aria-hidden="true">&gt;</span> THEMES<span class="theme-cursor" aria-hidden="true">_</span>
+    </label>
     <select id="theme-select">
       <option value="amber-crt">Amber CRT (Stars)</option>
       <option value="midnight-meteors">Midnight Meteors (Shooting Stars)</option>
@@ -618,29 +1119,425 @@
     applyTheme(saved);
     requestAnimationFrame(draw);
 
-    window.TOASTYY_MUSIC_CONFIG = {
-      modes: ["beats"],
-      defaultMode: "beats",
-      prefsKey: "toastyy_home_music_deck_v2",
-      legacyVolKey: "toastyy_music_vol_v1",
-      defaultVolume: 75,
-      defaultUserPaused: true,
-      autoPlayOnFirstGesture: false
-    };
-
-    const initTopBar = () => {
-      if (window.ToastyyFX && typeof window.ToastyyFX.init === "function") {
-        window.ToastyyFX.init({ current: "home", manageTheme: false });
+    const HOME_BITCRUSH_WORKLET_CODE = `
+      class ToastyyBitcrusher extends AudioWorkletProcessor {
+        static get parameterDescriptors() {
+          return [{ name: "amount", defaultValue: 0, minValue: 0, maxValue: 1, automationRate: "k-rate" }];
+        }
+        constructor() {
+          super();
+          this._phase = 0;
+          this._last = [];
+        }
+        process(inputs, outputs, parameters) {
+          const input = inputs[0];
+          const output = outputs[0];
+          if (!input || !output || !output.length) return true;
+          const inCh = input.length;
+          if (!inCh) return true;
+          const outCh = output.length;
+          const amt = parameters.amount[0];
+          if (amt <= 0.001) {
+            for (let c = 0; c < outCh; c++) {
+              const src = input[Math.min(c, inCh - 1)];
+              if (src) output[c].set(src);
+            }
+            return true;
+          }
+          const bits = 12 - Math.pow(amt, 0.72) * 9.5;
+          const step = Math.pow(0.5, bits - 1);
+          const normFreq = Math.max(0.045, Math.pow(1 - amt * 0.88, 2.3));
+          const wet = Math.min(1, amt * 8);
+          const dry = 1 - wet;
+          const len = output[0].length;
+          for (let i = 0; i < len; i++) {
+            this._phase += normFreq;
+            const hold = this._phase >= 1.0;
+            if (hold) this._phase -= 1.0;
+            for (let c = 0; c < outCh; c++) {
+              const s = input[Math.min(c, inCh - 1)][i];
+              if (hold) {
+                this._last[c] = step * Math.floor(s / step + 0.5);
+              }
+              output[c][i] = dry * s + wet * (this._last[c] || 0);
+            }
+          }
+          return true;
+        }
       }
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initTopBar);
-    } else {
-      initTopBar();
+      registerProcessor("toastyy-bitcrusher", ToastyyBitcrusher);
+    `;
+
+    function makeHomeBitcrushCurve(amt) {
+      if (amt <= 0.001) return null;
+      const n = 4096;
+      const curve = new Float32Array(n);
+      const bits = 10 - Math.pow(amt, 0.75) * 7.5;
+      const levels = Math.max(2, Math.pow(2, bits - 1));
+      const wet = Math.min(1, amt * 6);
+      const dry = 1 - wet;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / (n - 1) - 1;
+        const q = Math.round(x * levels) / levels;
+        curve[i] = dry * x + wet * q;
+      }
+      return curve;
     }
 
+    const toastAudioMeter = {
+      audioEl: null,
+      actx: null,
+      analyser: null,
+      freqData: null,
+      timeData: null,
+      sourceNode: null,
+      hpfNode: null,
+      lpfNode: null,
+      bassNode: null,
+      crushIn: null,
+      crushOut: null,
+      crushShaper: null,
+      crushWorklet: null,
+      crushWorkletReady: false,
+      crushWorkletLoading: false,
+      lastShaperPct: -1,
+      dryGain: null,
+      wetGain: null,
+      masterGain: null,
+      convolverNode: null,
+      activeOnPlay: false,
+      volumeGain: 0.75,
+      bassAvg: 0.45,
+      punchEnv: 0,
+      fxParams: { hpf: 0, lpf: 1, reverb: 0, bass: 0, bitcrush: 0 },
+
+      createReverbBuffer(actx) {
+        const sr = actx.sampleRate;
+        const len = Math.floor(sr * 1.8);
+        const buf = actx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const decay = Math.pow(1 - i / len, 2.1);
+            data[i] = ((Math.random() * 2 - 1) * 0.7 + Math.sin(i * 0.03) * 0.15) * decay;
+          }
+        }
+        return buf;
+      },
+
+      initBitcrushWorklet() {
+        if (this.crushWorkletReady || this.crushWorkletLoading) return;
+        if (!this.actx || !this.actx.audioWorklet || typeof AudioWorkletNode === "undefined") return;
+        if (typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
+        this.crushWorkletLoading = true;
+        let blobUrl = "";
+        try {
+          blobUrl = URL.createObjectURL(new Blob([HOME_BITCRUSH_WORKLET_CODE], { type: "application/javascript" }));
+          this.actx.audioWorklet.addModule(blobUrl).then(() => {
+            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+            if (!this.actx || !this.crushIn || !this.crushOut) return;
+            try {
+              const node = new AudioWorkletNode(this.actx, "toastyy-bitcrusher");
+              this.crushWorklet = node;
+              this.crushIn.connect(node);
+              node.connect(this.crushOut);
+              if (this.crushShaper) {
+                try { this.crushIn.disconnect(this.crushShaper); } catch (_) {}
+                try { this.crushShaper.disconnect(this.crushOut); } catch (_) {}
+                this.crushShaper.curve = null;
+              }
+              this.crushWorkletReady = true;
+              this.applyFxToNodes();
+            } catch (_) {}
+          }).catch(() => {
+            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+          });
+        } catch (_) {
+          if (blobUrl) {
+            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+          }
+        }
+      },
+
+      applyFxToNodes() {
+        if (!this.actx || !this.hpfNode || !this.lpfNode || !this.bassNode || !this.dryGain || !this.wetGain) {
+          return;
+        }
+        const now = this.actx.currentTime;
+        const hpfFreq = 20 * Math.pow(2500 / 20, this.fxParams.hpf);
+        const lpfFreq = 200 * Math.pow(20000 / 200, this.fxParams.lpf);
+        const bassDb = this.fxParams.bass * 14;
+        const revMix = this.fxParams.reverb * 0.75;
+        const crushAmt = this.fxParams.bitcrush || 0;
+
+        this.hpfNode.frequency.setTargetAtTime(hpfFreq, now, 0.015);
+        this.lpfNode.frequency.setTargetAtTime(lpfFreq, now, 0.015);
+        this.bassNode.gain.setTargetAtTime(bassDb, now, 0.015);
+        this.wetGain.gain.setTargetAtTime(revMix, now, 0.02);
+        this.dryGain.gain.setTargetAtTime(1 - revMix * 0.15, now, 0.02);
+
+        if (this.crushWorkletReady && this.crushWorklet) {
+          const p = this.crushWorklet.parameters && this.crushWorklet.parameters.get("amount");
+          if (p) p.setTargetAtTime(crushAmt, now, 0.015);
+        } else if (this.crushShaper) {
+          const pct = Math.round(crushAmt * 100);
+          if (pct !== this.lastShaperPct) {
+            this.lastShaperPct = pct;
+            this.crushShaper.curve = makeHomeBitcrushCurve(crushAmt);
+          }
+        }
+      },
+
+      applyMasterGain(gainVal, instant = false) {
+        const clamped = Math.max(0, Math.min(1, Number(gainVal) || 0));
+        this.volumeGain = clamped;
+        if (this.audioEl) {
+          this.audioEl.muted = clamped <= 0.0005;
+        }
+        if (this.sourceNode && this.masterGain && this.actx) {
+          if (this.audioEl) {
+            try { this.audioEl.volume = 1; } catch (_) {}
+          }
+          const now = this.actx.currentTime;
+          if (instant) {
+            this.masterGain.gain.cancelScheduledValues(now);
+            this.masterGain.gain.setValueAtTime(clamped, now);
+          } else {
+            this.masterGain.gain.setTargetAtTime(clamped, now, 0.015);
+          }
+        } else if (this.audioEl) {
+          try { this.audioEl.volume = clamped; } catch (_) {}
+        }
+      },
+
+      setFxParam(key, normVal, userInitiated = false) {
+        this.fxParams[key] = Math.max(0, Math.min(1, Number(normVal) || 0));
+        if (userInitiated) {
+          this.ensureGraph();
+        }
+        if (this.sourceNode) {
+          if (this.actx && this.actx.state === "suspended") {
+            this.actx.resume().catch(() => {});
+          }
+          this.applyFxToNodes();
+        }
+      },
+
+      ensureGraph() {
+        if (!this.audioEl) return false;
+        if (window.location.protocol === "file:") return false;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+
+        try {
+          if (!this.actx) {
+            this.actx = new AudioCtx();
+          }
+          if (!this.sourceNode) {
+            this.sourceNode = this.actx.createMediaElementSource(this.audioEl);
+
+            this.hpfNode = this.actx.createBiquadFilter();
+            this.hpfNode.type = "highpass";
+            this.hpfNode.Q.value = 0.7;
+
+            this.lpfNode = this.actx.createBiquadFilter();
+            this.lpfNode.type = "lowpass";
+            this.lpfNode.Q.value = 0.7;
+
+            this.bassNode = this.actx.createBiquadFilter();
+            this.bassNode.type = "lowshelf";
+            this.bassNode.frequency.value = 115;
+
+            this.crushIn = this.actx.createGain();
+            this.crushOut = this.actx.createGain();
+            this.crushShaper = this.actx.createWaveShaper();
+            this.crushShaper.oversample = "none";
+            this.crushShaper.curve = null;
+
+            this.dryGain = this.actx.createGain();
+            this.wetGain = this.actx.createGain();
+            this.convolverNode = this.actx.createConvolver();
+            this.convolverNode.buffer = this.createReverbBuffer(this.actx);
+
+            this.analyser = this.actx.createAnalyser();
+            this.analyser.fftSize = 1024;
+            this.analyser.smoothingTimeConstant = 0.14;
+            this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+            this.timeData = new Uint8Array(this.analyser.fftSize);
+
+            this.masterGain = this.actx.createGain();
+
+            this.sourceNode.connect(this.hpfNode);
+            this.hpfNode.connect(this.lpfNode);
+            this.lpfNode.connect(this.bassNode);
+            this.bassNode.connect(this.crushIn);
+            this.crushIn.connect(this.crushShaper);
+            this.crushShaper.connect(this.crushOut);
+
+            this.crushOut.connect(this.dryGain);
+            this.dryGain.connect(this.analyser);
+
+            this.crushOut.connect(this.convolverNode);
+            this.convolverNode.connect(this.wetGain);
+            this.wetGain.connect(this.analyser);
+
+            this.analyser.connect(this.masterGain);
+            this.masterGain.connect(this.actx.destination);
+
+            this.initBitcrushWorklet();
+            this.applyFxToNodes();
+            this.applyMasterGain(this.volumeGain, true);
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      },
+
+      activate() {
+        this.activeOnPlay = true;
+        if (!this.audioEl) return;
+        const ok = this.ensureGraph();
+        this.applyMasterGain(this.volumeGain, false);
+        if (ok && this.actx && this.actx.state === "suspended") {
+          this.actx.resume().catch(() => {});
+        }
+      },
+
+      deactivate() {
+        this.activeOnPlay = false;
+        this.punchEnv = 0;
+      },
+
+      getVolMultiplier() {
+        if (!this.audioEl || this.audioEl.muted) return 0;
+        return Math.max(0, Math.min(1, Number(this.volumeGain) || 0));
+      },
+
+      // Homepage-only punchy 808 peak detector (stays calm on steady mids/hats, slams on heavy sub-bass hits)
+      readNow() {
+        if (!this.activeOnPlay || !this.audioEl || this.audioEl.paused) {
+          this.punchEnv = 0;
+          return { bassHit: 0, loudness: 0, playing: false };
+        }
+
+        const vol = this.getVolMultiplier();
+        if (vol <= 0.001) {
+          this.punchEnv = 0;
+          return { bassHit: 0, loudness: 0, playing: true };
+        }
+
+        if (this.analyser && this.freqData && this.timeData && this.actx && this.actx.state === "running") {
+          this.analyser.getByteFrequencyData(this.freqData);
+          this.analyser.getByteTimeDomainData(this.timeData);
+
+          // Sub-bass & 808 punch window (~43Hz - 172Hz at 44.1kHz with fftSize=1024)
+          const b1 = this.freqData[1] / 255;
+          const b2 = this.freqData[2] / 255;
+          const b3 = this.freqData[3] / 255;
+          const subBass = b1 * 0.45 + b2 * 0.35 + b3 * 0.20;
+
+          this.bassAvg = this.bassAvg * 0.90 + subBass * 0.10;
+          const flux = Math.max(0, subBass - this.bassAvg * 1.08);
+          const heavy = subBass > 0.70 ? (subBass - 0.70) / 0.30 : 0;
+
+          let rawPunch = 0;
+          if (subBass > 0.58) {
+            const transient = Math.min(1, flux * 5.6);
+            const slam = Math.pow(heavy, 1.35);
+            rawPunch = Math.min(1, slam * 0.85 + transient * 0.95) * vol;
+          }
+
+          if (rawPunch > this.punchEnv) {
+            this.punchEnv = rawPunch;
+          } else {
+            this.punchEnv *= 0.78;
+            if (this.punchEnv < 0.015) this.punchEnv = 0;
+          }
+
+          let sqSum = 0;
+          for (let i = 0; i < this.timeData.length; i++) {
+            const centered = (this.timeData[i] - 128) / 128;
+            sqSum += centered * centered;
+          }
+          const rms = Math.sqrt(sqSum / this.timeData.length);
+          const loudness = Math.min(1, rms * 2.4) * vol;
+
+          return { bassHit: this.punchEnv, loudness, playing: true };
+        }
+
+        return { bassHit: 0, loudness: 0, playing: true };
+      }
+    };
+
+    // 8 FPS compact LCD equalizer visualizer tinted with active theme
+    (() => {
+      const eqCanvas = document.getElementById("toast-eq-canvas");
+      if (!eqCanvas) return;
+      const eqCtx = eqCanvas.getContext("2d");
+      const barCount = 12;
+      const heights = new Array(barCount).fill(0.12);
+      let lastEqTime = 0;
+
+      function renderEq(now) {
+        requestAnimationFrame(renderEq);
+        if (now - lastEqTime < 1000 / 8) return;
+        lastEqTime = now;
+
+        const w = eqCanvas.width;
+        const h = eqCanvas.height;
+        eqCtx.clearRect(0, 0, w, h);
+
+        const playing = toastAudioMeter.activeOnPlay && toastAudioMeter.audioEl && !toastAudioMeter.audioEl.paused;
+        const vol = toastAudioMeter.getVolMultiplier();
+        const hasFreq = playing && vol > 0.001 && toastAudioMeter.analyser && toastAudioMeter.freqData &&
+          toastAudioMeter.actx && toastAudioMeter.actx.state === "running";
+        const usableBins = hasFreq ? Math.max(barCount, Math.floor(toastAudioMeter.freqData.length * 0.55)) : 0;
+
+        for (let i = 0; i < barCount; i++) {
+          let target = 0.12;
+          if (playing && vol > 0.001) {
+            if (hasFreq) {
+              const startBin = Math.floor((i / barCount) * usableBins);
+              const endBin = Math.max(startBin + 1, Math.floor(((i + 1) / barCount) * usableBins));
+              let sum = 0;
+              for (let b = startBin; b < endBin; b++) {
+                sum += toastAudioMeter.freqData[b];
+              }
+              const avg = (sum / (endBin - startBin)) / 255;
+              const boost = i < 3 ? toastAudioMeter.punchEnv * 0.45 : 0;
+              target = Math.max(0.15, Math.min(1, avg * 1.15 + boost));
+            } else {
+              const wave = 0.5 + 0.5 * Math.sin(now * 0.009 + i * 0.55);
+              target = Math.max(0.18, Math.min(0.9, 0.22 + wave * 0.55));
+            }
+          }
+          heights[i] = heights[i] * 0.35 + target * 0.65;
+        }
+
+        const rootStyle = getComputedStyle(document.documentElement);
+        const accent = rootStyle.getPropertyValue("--accent").trim() || "#9be0ff";
+        const fg = rootStyle.getPropertyValue("--fg").trim() || "#ffffff";
+
+        const gap = 2;
+        const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          const bh = Math.max(2, Math.round(heights[i] * (h - 3)));
+          const x = Math.round(i * (barW + gap));
+          const y = h - bh - 1;
+          eqCtx.fillStyle = heights[i] > 0.72 ? fg : accent;
+          eqCtx.fillRect(x, y, Math.round(barW), bh);
+        }
+      }
+
+      requestAnimationFrame(renderEq);
+    })();
+
+    // Homepage-only aggressive 808-peak reactive ASCII logo
     (() => {
       const logoEl = document.getElementById("toast-ascii-logo");
+      const wrapEl = document.getElementById("toast-music-wrap");
       if (!logoEl) return;
 
       const originalText = logoEl.textContent;
@@ -654,11 +1551,12 @@
       }
 
       let lastSparkTime = 0;
+      let lastHitSparkTime = 0;
       let restoreTimeout = null;
 
       function triggerGlyphSpark(extraCount = 0) {
         const chars = originalText.split("");
-        const count = 1 + Math.floor(Math.random() * 2) + Math.min(3, extraCount);
+        const count = 1 + Math.floor(Math.random() * 2) + Math.min(5, extraCount);
         const picked = new Set();
         while (picked.size < count && picked.size < nonSpaceIndices.length) {
           picked.add(nonSpaceIndices[Math.floor(Math.random() * nonSpaceIndices.length)]);
@@ -690,13 +1588,14 @@
       }
 
       function tickLogo(now) {
-        const meterState = window.ToastyyMusicDeck && typeof window.ToastyyMusicDeck.readMeter === "function"
-          ? window.ToastyyMusicDeck.readMeter()
-          : { bassHit: 0, loudness: 0, playing: false };
-        const { bassHit, loudness, playing } = meterState;
+        const { bassHit, loudness, playing } = toastAudioMeter.readNow();
 
         if (!playing) {
           logoEl.classList.remove("is-audio-active");
+          if (wrapEl) {
+            wrapEl.style.setProperty("--pill-glow-a", "6px");
+            wrapEl.style.setProperty("--pill-glow-b", "10px");
+          }
 
           if (now - lastSparkTime >= 520) {
             lastSparkTime = now;
@@ -709,33 +1608,548 @@
 
         logoEl.classList.add("is-audio-active");
 
-        const dy = (-bassHit * 4.5).toFixed(2);
-        const dx = bassHit > 0.04 ? ((Math.random() * 2 - 1) * bassHit * 1.4).toFixed(2) : "0";
-        const sx = (1 + bassHit * 0.02).toFixed(3);
-        const sy = (1 - bassHit * 0.01).toFixed(3);
+        // Dead-calm baseline on quiet parts, hard slam on heavy 808 peaks
+        const punch = bassHit > 0.05 ? bassHit : 0;
+        const dy = (-punch * 15.5).toFixed(2);
+        const dx = punch > 0.16 ? ((Math.random() * 2 - 1) * punch * 6.0).toFixed(2) : "0";
+        const sx = (1 + punch * 0.085).toFixed(3);
+        const sy = (1 + punch * 0.045).toFixed(3);
+        const rot = punch > 0.32 ? ((Math.random() * 2 - 1) * punch * 1.35).toFixed(2) : "0";
 
-        const logoGlow = (5 + loudness * 16).toFixed(1);
-        const logoSpread = (9 + loudness * 24).toFixed(1);
-        const logoBloom = (loudness * 5).toFixed(1);
+        const logoGlow = (6 + loudness * 8 + punch * 28).toFixed(1);
+        const logoSpread = (10 + loudness * 12 + punch * 46).toFixed(1);
+        const logoBloom = (loudness * 2.5 + punch * 13).toFixed(1);
 
         logoEl.style.setProperty("--fx-x", dx + "px");
         logoEl.style.setProperty("--fx-y", dy + "px");
         logoEl.style.setProperty("--fx-scale-x", sx);
         logoEl.style.setProperty("--fx-scale-y", sy);
+        logoEl.style.setProperty("--fx-rot", rot + "deg");
         logoEl.style.setProperty("--fx-glow", logoGlow + "px");
         logoEl.style.setProperty("--fx-spread", logoSpread + "px");
         logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
 
-        const sparkInterval = Math.max(160, 360 - loudness * 140);
-        if (now - lastSparkTime >= sparkInterval) {
+        if (wrapEl) {
+          const pillGlowA = (6 + loudness * 6 + punch * 18).toFixed(1);
+          const pillGlowB = (10 + loudness * 10 + punch * 28).toFixed(1);
+          wrapEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
+          wrapEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
+        }
+
+        if (punch > 0.44 && now - lastHitSparkTime >= 140) {
+          lastHitSparkTime = now;
           lastSparkTime = now;
-          triggerGlyphSpark(Math.floor(loudness * 2));
+          triggerGlyphSpark(2 + Math.floor(punch * 3));
+        } else if (now - lastSparkTime >= 420) {
+          lastSparkTime = now;
+          triggerGlyphSpark(0);
         }
 
         requestAnimationFrame(tickLogo);
       }
 
       requestAnimationFrame(tickLogo);
+    })();
+
+    (() => {
+      const TRACK_FILES = [
+        "yessir - toastyy (instrumental).mp3",
+        "depleted - toastyy (instrumetal).mp3",
+        "so fried - toastyy.mp3",
+        "keoshi warrior - fettinyl x tez (p.toastyy).mp3",
+        "wockyocky - fettinyl (p.toastyy).mp3",
+        "chop - toastyy (instrumetnal).mp3",
+        "extraterrestrial - toastyy (instrumetal).mp3",
+        "keef 2016 - toastyy (instrumental).mp3",
+        "make it work - toastyy x chronic b (instrumental).mp3",
+        "save her - fettinyl (p. toastyy).mp3",
+        "superman - toastyy.mp3",
+        "my kitchen - fettinyl x toastyy.mp3",
+        "highlight reel - toastyy x LC.mp3",
+        "too lame - toastyy.mp3",
+        "drugrich - otis (p. toastyy).mp3",
+        "PHANTOM - TAGGR (instrumental).mp3",
+        "space feds on me - toastyy (instrumental).mp3"
+      ];
+      const VOL_KEY = "toastyy_music_vol_v1";
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      const playlist = shuffleArray(TRACK_FILES);
+
+      const audio = document.getElementById("toast-audio");
+      toastAudioMeter.audioEl = audio;
+
+      const playBtn = document.getElementById("toast-play-toggle");
+      const prevBtn = document.getElementById("toast-prev-btn");
+      const nextBtn = document.getElementById("toast-next-btn");
+      const xyBtn = document.getElementById("toast-xy-btn");
+      const fxBtn = document.getElementById("toast-fx-btn");
+      const listBtn = document.getElementById("toast-list-btn");
+      const xyDrawer = document.getElementById("toast-xy-drawer");
+      const fxDrawer = document.getElementById("toast-fx-drawer");
+      const listDrawer = document.getElementById("toast-music-drawer");
+      const listEl = document.getElementById("toast-track-list");
+      const nowPlayingBox = document.getElementById("toast-now-playing-box");
+      const nowPlaying = document.getElementById("toast-now-playing");
+      const timeReadout = document.getElementById("toast-time-readout");
+      const seek = document.getElementById("toast-seek");
+      const volSlider = document.getElementById("toast-volume");
+
+      const xyPad = document.getElementById("xy-pad");
+      const xyPuck = document.getElementById("xy-puck");
+      const xyResetBtn = document.getElementById("xy-reset-btn");
+      const xySpeedReadout = document.getElementById("xy-speed-readout");
+      const xyToneReadout = document.getElementById("xy-tone-readout");
+
+      let current = 0;
+      let xyNormX = 0;
+      let xyNormY = 0;
+      let draggingXY = false;
+
+      function applyXYPad(nx, ny) {
+        xyNormX = Math.max(-1, Math.min(1, nx));
+        xyNormY = Math.max(-1, Math.min(1, ny));
+
+        const pctX = (xyNormX * 0.5 + 0.5) * 100;
+        const pctY = (-xyNormY * 0.5 + 0.5) * 100;
+        if (xyPuck) {
+          xyPuck.style.left = `${pctX}%`;
+          xyPuck.style.top = `${pctY}%`;
+        }
+
+        const rate = Number((1 + xyNormX * 0.35).toFixed(2));
+        audio.playbackRate = rate;
+        if ("preservesPitch" in audio) {
+          audio.preservesPitch = false;
+        }
+
+        const tonePct = Math.round(xyNormY * 100);
+        const brightness = (1 + xyNormY * 0.1).toFixed(2);
+        const contrast = (1 + Math.abs(xyNormY) * 0.06).toFixed(2);
+        const lcdScreen = document.querySelector(".ipod-lcd-screen");
+        if (lcdScreen) {
+          lcdScreen.style.filter = `brightness(${brightness}) contrast(${contrast})`;
+        }
+
+        if (xySpeedReadout) xySpeedReadout.textContent = `SPD ${rate.toFixed(2)}x`;
+        if (xyToneReadout) xyToneReadout.textContent = `TONE ${tonePct >= 0 ? "+" : ""}${tonePct}%`;
+      }
+
+      function updateXYFromClient(clientX, clientY) {
+        if (!xyPad) return;
+        const rect = xyPad.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const relX = (clientX - rect.left) / rect.width;
+        const relY = (clientY - rect.top) / rect.height;
+        applyXYPad(relX * 2 - 1, 1 - relY * 2);
+      }
+
+      if (xyPad) {
+        xyPad.addEventListener("pointerdown", (e) => {
+          draggingXY = true;
+          xyPad.setPointerCapture(e.pointerId);
+          updateXYFromClient(e.clientX, e.clientY);
+        });
+        xyPad.addEventListener("pointermove", (e) => {
+          if (!draggingXY) return;
+          updateXYFromClient(e.clientX, e.clientY);
+        });
+        xyPad.addEventListener("pointerup", () => {
+          draggingXY = false;
+        });
+        xyPad.addEventListener("pointercancel", () => {
+          draggingXY = false;
+        });
+        xyPad.addEventListener("dblclick", () => applyXYPad(0, 0));
+      }
+
+      if (xyResetBtn) {
+        xyResetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          applyXYPad(0, 0);
+        });
+      }
+
+      applyXYPad(0, 0);
+
+      // 5-Knob FX Controller inside slide-out FX drawer
+      const knobState = {
+        hpf: 0,
+        lpf: 1,
+        reverb: 0,
+        bass: 0,
+        bitcrush: 0
+      };
+
+      const knobConfigs = [
+        {
+          id: "hpf",
+          el: document.getElementById("knob-hpf"),
+          valEl: document.getElementById("val-hpf"),
+          format: (v) => {
+            const hz = Math.round(20 * Math.pow(2500 / 20, v));
+            return hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`;
+          }
+        },
+        {
+          id: "lpf",
+          el: document.getElementById("knob-lpf"),
+          valEl: document.getElementById("val-lpf"),
+          format: (v) => {
+            const hz = Math.round(200 * Math.pow(20000 / 200, v));
+            return hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`;
+          }
+        },
+        {
+          id: "reverb",
+          el: document.getElementById("knob-reverb"),
+          valEl: document.getElementById("val-reverb"),
+          format: (v) => `${Math.round(v * 100)}%`
+        },
+        {
+          id: "bass",
+          el: document.getElementById("knob-bass"),
+          valEl: document.getElementById("val-bass"),
+          format: (v) => `+${(v * 14).toFixed(1)}dB`
+        },
+        {
+          id: "bitcrush",
+          el: document.getElementById("knob-bitcrush"),
+          valEl: document.getElementById("val-bitcrush"),
+          format: (v) => `${Math.round(v * 100)}%`
+        }
+      ];
+
+      function setKnobValue(cfg, norm, userInitiated = false) {
+        const clamped = Math.max(0, Math.min(1, norm));
+        knobState[cfg.id] = clamped;
+        const deg = -135 + clamped * 270;
+        if (cfg.el) {
+          cfg.el.style.setProperty("--angle", `${deg.toFixed(1)}deg`);
+          cfg.el.setAttribute("aria-valuenow", String(Math.round(clamped * 100)));
+        }
+        if (cfg.valEl) {
+          cfg.valEl.textContent = cfg.format(clamped);
+        }
+        toastAudioMeter.setFxParam(cfg.id, clamped, userInitiated);
+      }
+
+      function resetAllKnobs(userInitiated = false) {
+        setKnobValue(knobConfigs[0], 0, userInitiated);
+        setKnobValue(knobConfigs[1], 1, userInitiated);
+        setKnobValue(knobConfigs[2], 0, userInitiated);
+        setKnobValue(knobConfigs[3], 0, userInitiated);
+        setKnobValue(knobConfigs[4], 0, userInitiated);
+      }
+
+      knobConfigs.forEach((cfg) => {
+        if (!cfg.el) return;
+        let dragStartY = 0;
+        let dragStartVal = 0;
+
+        cfg.el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragStartY = e.clientY;
+          dragStartVal = knobState[cfg.id];
+          cfg.el.classList.add("is-dragging");
+          cfg.el.setPointerCapture(e.pointerId);
+        });
+
+        cfg.el.addEventListener("pointermove", (e) => {
+          if (!cfg.el.classList.contains("is-dragging")) return;
+          const deltaNorm = (dragStartY - e.clientY) / 85;
+          setKnobValue(cfg, dragStartVal + deltaNorm, true);
+        });
+
+        const endKnobDrag = () => cfg.el.classList.remove("is-dragging");
+        cfg.el.addEventListener("pointerup", endKnobDrag);
+        cfg.el.addEventListener("pointercancel", endKnobDrag);
+        cfg.el.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          setKnobValue(cfg, cfg.id === "lpf" ? 1 : 0, true);
+        });
+        cfg.el.addEventListener("keydown", (e) => {
+          const step = 0.05;
+          if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+            e.preventDefault();
+            setKnobValue(cfg, knobState[cfg.id] + step, true);
+          } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            setKnobValue(cfg, knobState[cfg.id] - step, true);
+          }
+        });
+      });
+
+      const fxResetBtn = document.getElementById("fx-reset-btn");
+      if (fxResetBtn) {
+        fxResetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          resetAllKnobs(true);
+        });
+      }
+
+      resetAllKnobs(false);
+
+      function setDrawer(target) {
+        const showXy = target === "xy" && xyDrawer && !xyDrawer.classList.contains("open");
+        const showFx = target === "fx" && fxDrawer && !fxDrawer.classList.contains("open");
+        const showList = target === "list" && listDrawer && !listDrawer.classList.contains("open");
+
+        if (xyDrawer) xyDrawer.classList.toggle("open", showXy);
+        if (fxDrawer) fxDrawer.classList.toggle("open", showFx);
+        if (listDrawer) listDrawer.classList.toggle("open", showList);
+
+        if (xyBtn) xyBtn.setAttribute("aria-expanded", String(showXy));
+        if (fxBtn) fxBtn.setAttribute("aria-expanded", String(showFx));
+        if (listBtn) listBtn.setAttribute("aria-expanded", String(showList));
+
+        if (showList) renderList();
+        else clearHoveredMarquee();
+      }
+
+      if (xyBtn) {
+        xyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setDrawer("xy");
+        });
+      }
+
+      if (fxBtn) {
+        fxBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setDrawer("fx");
+        });
+      }
+
+      let pillScrollOffset = 0;
+      let pillPauseTicks = 0;
+      let pillShouldScroll = false;
+
+      let hoveredRow = null;
+      let hoveredInner = null;
+      let rowScrollOffset = 0;
+      let rowPauseTicks = 0;
+      let rowShouldScroll = false;
+
+      function updatePillMarquee() {
+        nowPlaying.style.transform = "translate3d(0px, 0, 0)";
+        pillScrollOffset = 0;
+        pillPauseTicks = 8;
+        pillShouldScroll = nowPlaying.scrollWidth > nowPlayingBox.clientWidth + 1;
+      }
+
+      function clearHoveredMarquee() {
+        if (hoveredInner) {
+          hoveredInner.style.transform = "translate3d(0px, 0, 0)";
+        }
+        hoveredRow = null;
+        hoveredInner = null;
+        rowScrollOffset = 0;
+        rowPauseTicks = 0;
+        rowShouldScroll = false;
+      }
+
+      function startHoveredMarquee(rowEl, innerEl) {
+        clearHoveredMarquee();
+        hoveredRow = rowEl;
+        hoveredInner = innerEl;
+        rowScrollOffset = 0;
+        rowPauseTicks = 6;
+        requestAnimationFrame(() => {
+          if (!hoveredRow || hoveredRow !== rowEl || !hoveredInner) return;
+          const innerWidth = hoveredInner.scrollWidth;
+          const availWidth = hoveredRow.clientWidth - 14;
+          rowShouldScroll = innerWidth > availWidth + 1;
+        });
+      }
+
+      // 8 FPS (125ms) marquee scrolling for overflowing titles
+      setInterval(() => {
+        if (pillShouldScroll) {
+          if (pillPauseTicks > 0) {
+            pillPauseTicks--;
+          } else {
+            const maxTravel = nowPlaying.scrollWidth - nowPlayingBox.clientWidth;
+            if (maxTravel <= 0) {
+              pillShouldScroll = false;
+            } else {
+              pillScrollOffset += 4;
+              if (pillScrollOffset >= maxTravel + 14) {
+                pillScrollOffset = 0;
+                pillPauseTicks = 10;
+              }
+              nowPlaying.style.transform = `translate3d(${-pillScrollOffset}px, 0, 0)`;
+            }
+          }
+        }
+
+        if (rowShouldScroll && hoveredRow && hoveredInner && hoveredRow.isConnected) {
+          if (rowPauseTicks > 0) {
+            rowPauseTicks--;
+          } else {
+            const availWidth = hoveredRow.clientWidth - 14;
+            const maxRowTravel = hoveredInner.scrollWidth - availWidth;
+            if (maxRowTravel <= 0) {
+              rowShouldScroll = false;
+            } else {
+              rowScrollOffset += 4;
+              if (rowScrollOffset >= maxRowTravel + 14) {
+                rowScrollOffset = 0;
+                rowPauseTicks = 8;
+              }
+              hoveredInner.style.transform = `translate3d(${-rowScrollOffset}px, 0, 0)`;
+            }
+          }
+        }
+      }, 125);
+
+      window.addEventListener("resize", () => {
+        updatePillMarquee();
+        if (hoveredRow && hoveredInner) {
+          startHoveredMarquee(hoveredRow, hoveredInner);
+        }
+      });
+
+      function setVolume(pct, instant = false) {
+        const clamped = Math.max(0, Math.min(100, Number(pct)));
+        toastAudioMeter.applyMasterGain(clamped / 100, instant);
+        volSlider.value = String(clamped);
+        volSlider.title = `Volume: ${Math.round(clamped)}%`;
+        try { localStorage.setItem(VOL_KEY, String(clamped)); } catch (e) {}
+      }
+
+      let savedVol = 75;
+      try {
+        const raw = localStorage.getItem(VOL_KEY);
+        if (raw !== null && !Number.isNaN(Number(raw))) savedVol = Number(raw);
+      } catch (e) {}
+      setVolume(savedVol, true);
+
+      volSlider.addEventListener("input", (e) => setVolume(e.target.value, false));
+
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "0:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${String(s).padStart(2, "0")}`;
+      }
+
+      function renderList() {
+        clearHoveredMarquee();
+        const fragment = document.createDocumentFragment();
+        playlist.forEach((filename, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "toast-track-item" + (i === current ? " active" : "");
+          btn.title = filename;
+
+          const inner = document.createElement("span");
+          inner.className = "toast-track-item-inner";
+          inner.textContent = `${i + 1}. ${filename}`;
+          btn.appendChild(inner);
+
+          btn.addEventListener("mouseenter", () => startHoveredMarquee(btn, inner));
+          btn.addEventListener("focus", () => startHoveredMarquee(btn, inner));
+          btn.addEventListener("mouseleave", () => {
+            if (hoveredRow === btn) clearHoveredMarquee();
+          });
+          btn.addEventListener("blur", () => {
+            if (hoveredRow === btn) clearHoveredMarquee();
+          });
+
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectTrack(i, true);
+          });
+          fragment.appendChild(btn);
+        });
+        listEl.replaceChildren(fragment);
+      }
+
+      function playCurrent() {
+        toastAudioMeter.activate();
+        audio.playbackRate = Number((1 + xyNormX * 0.35).toFixed(2));
+        if ("preservesPitch" in audio) {
+          audio.preservesPitch = false;
+        }
+        audio.play().then(() => {
+          playBtn.textContent = "Pause";
+        }).catch(() => {
+          playBtn.textContent = "Play";
+        });
+      }
+
+      function selectTrack(index, autoplay) {
+        current = ((index % playlist.length) + playlist.length) % playlist.length;
+        const filename = playlist[current];
+        audio.src = encodeURI(`music/${filename}`);
+        nowPlaying.textContent = filename;
+        nowPlayingBox.title = filename;
+        requestAnimationFrame(updatePillMarquee);
+        seek.value = 0;
+        timeReadout.textContent = "0:00 / 0:00";
+        renderList();
+        if (autoplay) {
+          playCurrent();
+        }
+      }
+
+      playBtn.addEventListener("click", () => {
+        if (!audio.src) selectTrack(current, false);
+        if (audio.paused) {
+          playCurrent();
+        } else {
+          audio.pause();
+          toastAudioMeter.deactivate();
+          playBtn.textContent = "Play";
+        }
+      });
+
+      audio.addEventListener("play", () => {
+        toastAudioMeter.activate();
+        audio.playbackRate = Number((1 + xyNormX * 0.35).toFixed(2));
+        if ("preservesPitch" in audio) {
+          audio.preservesPitch = false;
+        }
+        playBtn.textContent = "Pause";
+      });
+
+      audio.addEventListener("pause", () => {
+        toastAudioMeter.deactivate();
+        playBtn.textContent = "Play";
+      });
+
+      prevBtn.addEventListener("click", () => selectTrack(current - 1, !audio.paused));
+      nextBtn.addEventListener("click", () => selectTrack(current + 1, !audio.paused));
+
+      listBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDrawer("list");
+      });
+
+      audio.addEventListener("timeupdate", () => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        seek.value = (audio.currentTime / audio.duration) * 100;
+        timeReadout.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+      });
+
+      seek.addEventListener("input", () => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      });
+
+      audio.addEventListener("ended", () => selectTrack(current + 1, true));
+
+      selectTrack(0, false);
     })();
   </script>
 </body>
