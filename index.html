@@ -1040,7 +1040,7 @@
         root.setProperty("--accent", t.accent || "#ffb000");
         root.setProperty("--border", t.muted || "#5c4c40");
         const hasCrt = Array.isArray(t.fx) && t.fx.includes("crt");
-        const fxMode = window.ToastyyFX ? window.ToastyyFX.getFx() : "full";
+        const fxMode = (document.documentElement.dataset.fx || "full");
         root.setProperty("--crt-opacity", fxMode === "off" ? "0" : (hasCrt ? "0.38" : "0.1"));
       }
 
@@ -1058,7 +1058,7 @@
 
       function syncFxButton() {
         if (!fxBtn || !window.ToastyyFX) return;
-        const mode = window.ToastyyFX.getFx();
+        const mode = (document.documentElement.dataset.fx || "full");
         fxBtn.textContent = mode === "full" ? "FX: HIGH" : (mode === "low" ? "FX: LOW" : "FX: OFF");
         syncHomeVars(select ? select.value : window.ToastyyFX.getTheme());
       }
@@ -1081,7 +1081,7 @@
       }
       if (fxBtn && window.ToastyyFX) {
         fxBtn.addEventListener("click", () => {
-          const cur = window.ToastyyFX.getFx();
+          const cur = (document.documentElement.dataset.fx || "full");
           const next = cur === "full" ? "low" : (cur === "low" ? "off" : "full");
           try { localStorage.setItem("toastyy_home_fx_v1", next); } catch (_) {}
           window.ToastyyFX.setFx(next, { persist: false });
