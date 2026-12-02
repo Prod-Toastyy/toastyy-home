@@ -1406,6 +1406,9 @@
 
       function isHomeThemeUnlocked(themeObj) {
         if (!themeObj) return false;
+        if (window.ToastyyFX && typeof window.ToastyyFX.isDevUnlocked === "function" && window.ToastyyFX.isDevUnlocked()) {
+          return true;
+        }
         if (CLASSIC_IDS.has(themeObj.id)) return true;
         if (themeObj.secret) {
           return Boolean(
@@ -1487,10 +1490,14 @@
         const root = document.documentElement.style;
         root.setProperty("--bg", t.bg);
         root.setProperty("--fg", t.text || "#f3e9dc");
-        root.setProperty("--accent", t.accent || "#ffb000");
-        root.setProperty("--border", t.muted || "#5c4c40");
         const hasCrt = Array.isArray(t.fx) && t.fx.includes("crt");
         const fxMode = (document.documentElement.dataset.fx || "full");
+        if (t.id === "rgb-rainbow" && fxMode !== "off") {
+          root.setProperty("--accent", "var(--toastyy-rgb-accent, #ff5964)");
+        } else {
+          root.setProperty("--accent", t.accent || "#ffb000");
+        }
+        root.setProperty("--border", t.muted || "#5c4c40");
         root.setProperty("--crt-opacity", fxMode === "off" ? "0" : (hasCrt ? "0.38" : "0.1"));
       }
 
@@ -1578,11 +1585,15 @@
         const auth = window.HomeAuth;
         if (!auth) return;
         const user = auth.user;
+        const devOn = Boolean(window.ToastyyFX && typeof window.ToastyyFX.isDevUnlocked === "function" && window.ToastyyFX.isDevUnlocked());
+        const fishCount = devOn ? auth.ALL_FISHING_IDS.length : auth.fishingUnlocked.size;
+        const pretzCount = devOn ? auth.ALL_PRETZELS_IDS.length : auth.pretzelsUnlocked.size;
+        const secretOn = devOn || Boolean(auth.secretUnlocked);
 
         if (authBtn) {
           if (user) {
-            const totalUnlocked = 10 + auth.fishingUnlocked.size + auth.pretzelsUnlocked.size + (auth.secretUnlocked ? 1 : 0);
-            const totalVisible = auth.secretUnlocked ? 28 : 27;
+            const totalUnlocked = 10 + fishCount + pretzCount + (secretOn ? 1 : 0);
+            const totalVisible = secretOn ? 28 : 27;
             authBtn.classList.add("is-signed-in");
             const dot = document.createElement("span");
             dot.className = "auth-dot";
@@ -1599,9 +1610,9 @@
         }
 
         if (accountEmailEl) accountEmailEl.textContent = user ? (user.email || "Account") : "—";
-        if (statFishEl) statFishEl.textContent = `${auth.fishingUnlocked.size} / ${auth.ALL_FISHING_IDS.length}`;
-        if (statPretzEl) statPretzEl.textContent = `${auth.pretzelsUnlocked.size} / ${auth.ALL_PRETZELS_IDS.length}`;
-        if (secretBannerEl) secretBannerEl.classList.toggle("is-visible", Boolean(auth.secretUnlocked));
+        if (statFishEl) statFishEl.textContent = `${fishCount} / ${auth.ALL_FISHING_IDS.length}`;
+        if (statPretzEl) statPretzEl.textContent = `${pretzCount} / ${auth.ALL_PRETZELS_IDS.length}`;
+        if (secretBannerEl) secretBannerEl.classList.toggle("is-visible", secretOn);
 
         if (auth.inRecoveryMode) {
           setAuthView("recovery");
@@ -1782,6 +1793,14 @@
         } finally {
           if (btn) btn.disabled = false;
         }
+      });
+
+      if (window.ToastyyFX && typeof window.ToastyyFX.bindDevTrigger === "function") {
+        window.ToastyyFX.bindDevTrigger(document.getElementById("auth-modal-title"));
+      }
+      window.addEventListener("toastyy-dev-unlock", () => {
+        refreshThemesForAuth();
+        renderAuthUI("dev");
       });
 
       if (window.HomeAuth) {
