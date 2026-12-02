@@ -15,26 +15,26 @@
   const PRETZELS_TOTAL_ACHIEVEMENTS = 28;
 
   const FISHING_THEME_RULES = {
-    lantern:   { type: "zone",   zone: "lake",             label: "Fly Fishing: Misty Lake" },
-    aurora:    { type: "zone",   zone: "river",            label: "Fly Fishing: Amber River" },
-    biolum:    { type: "zone",   zone: "coast",            label: "Fly Fishing: Sunset Coast" },
-    volcanic:  { type: "zone",   zone: "ocean",            label: "Fly Fishing: Deep Horizon" },
-    firework:  { type: "trophy", trophy: "prestige",       label: "Fly Fishing: Prestige (1+ Pearl)" },
-    opal:      { type: "trophy", trophy: "shinies_3",      label: "Fly Fishing: Catch 3 Shiny Fish" },
-    trippy:    { type: "trophy", trophy: "book_complete",  label: "Fly Fishing: 100% Collection Book" },
-    starlight: { type: "trophy", trophy: "all_achievements", label: "Fly Fishing: All 18 Achievements" }
+    lantern:   { type: "zone",   zone: "lake",               label: "Misty Lake" },
+    aurora:    { type: "zone",   zone: "river",              label: "Amber River" },
+    biolum:    { type: "zone",   zone: "coast",              label: "Sunset Coast" },
+    volcanic:  { type: "zone",   zone: "ocean",              label: "Deep Horizon" },
+    firework:  { type: "trophy", trophy: "prestige",         label: "1+ Pearl" },
+    opal:      { type: "trophy", trophy: "shinies_3",        label: "3 Shinies" },
+    trippy:    { type: "trophy", trophy: "book_complete",    label: "100% Book" },
+    starlight: { type: "trophy", trophy: "all_achievements", label: "All Achievements" }
   };
 
   const PRETZELS_THEME_RULES = {
-    emerald:           { minContinent: 1, label: "Pete's Pretzels: South America" },
-    indigo:            { minContinent: 2, label: "Pete's Pretzels: Europe" },
-    sahara:            { minContinent: 3, label: "Pete's Pretzels: Africa" },
-    cyber:             { minContinent: 4, label: "Pete's Pretzels: Asia" },
-    coral:             { minContinent: 5, label: "Pete's Pretzels: Oceania" },
-    glacial:           { minContinent: 6, label: "Pete's Pretzels: Antarctica" },
-    "gold-solid":      { requiresGoldUi: true, minContinent: 7, label: "Pete's Pretzels: Final World" },
-    "diamond-sparkly": { requiresSubHourWin: true,              label: "Pete's Pretzels: Win in < 1h" },
-    "rgb-rainbow":     { requiresAllAchievements: true,         label: "Pete's Pretzels: All Achievements" }
+    emerald:           { minContinent: 1, label: "South America" },
+    indigo:            { minContinent: 2, label: "Europe" },
+    sahara:            { minContinent: 3, label: "Africa" },
+    cyber:             { minContinent: 4, label: "Asia" },
+    coral:             { minContinent: 5, label: "Oceania" },
+    glacial:           { minContinent: 6, label: "Antarctica" },
+    "gold-solid":      { requiresGoldUi: true, minContinent: 7, label: "Final World" },
+    "diamond-sparkly": { requiresSubHourWin: true,              label: "Win < 1h" },
+    "rgb-rainbow":     { requiresAllAchievements: true,         label: "All Achievements" }
   };
 
   const ALL_FISHING_IDS = Object.keys(FISHING_THEME_RULES);

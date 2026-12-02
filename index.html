@@ -1373,12 +1373,10 @@
             const opt = document.createElement("option");
             opt.value = t.id;
             opt.disabled = !unlocked;
-            if (unlocked) {
-              opt.textContent = t.note ? `${t.name} (${t.note})` : t.name;
-            } else {
-              const req = window.HomeAuth ? window.HomeAuth.getLockLabel(t.id) : "Earn in-game";
-              opt.textContent = `\uD83D\uDD12 ${t.name} \u2014 ${req}`;
-            }
+            const req = window.HomeAuth ? window.HomeAuth.getLockLabel(t.id) : "";
+            opt.textContent = window.ToastyyFX && typeof window.ToastyyFX.formatThemeLabel === "function"
+              ? window.ToastyyFX.formatThemeLabel(t, { unlocked, lockReason: req })
+              : (unlocked ? t.name : `\uD83D\uDD12 ${t.name}`);
             og.appendChild(opt);
           }
           select.appendChild(og);
@@ -1428,6 +1426,9 @@
 
       if (select) {
         select.addEventListener("change", (e) => applyHomeTheme(e.target.value, true));
+        if (window.ToastyyFX && typeof window.ToastyyFX.bindWheelCycle === "function") {
+          window.ToastyyFX.bindWheelCycle(select, document.querySelector(".theme-picker"), (id) => applyHomeTheme(id, true));
+        }
       }
       if (fxBtn && window.ToastyyFX) {
         fxBtn.addEventListener("click", () => {
@@ -2325,7 +2326,7 @@
         const dt = lastLogoTick ? Math.min(0.05, Math.max(0.008, (now - lastLogoTick) / 1000)) : 0.016;
         lastLogoTick = now;
 
-        const { beatSpike, loudness, mid, high, highHit, playing } = toastAudioMeter.readNow(now);
+        const { beatSpike, bassHit, loudness, mid, high, highHit, playing } = toastAudioMeter.readNow(now);
 
         if (!playing) {
           if (wasPlaying) {
@@ -2345,6 +2346,9 @@
               wrapEl.style.setProperty("--pill-glow-a", "6px");
               wrapEl.style.setProperty("--pill-glow-b", "10px");
             }
+            if (window.ToastyyFX && typeof window.ToastyyFX.setAudioPulse === "function") {
+              window.ToastyyFX.setAudioPulse({ playing: false });
+            }
           }
 
           if (!mobile && document.documentElement.dataset.fx !== "off" && now - lastSparkTime >= 520) {
@@ -2357,6 +2361,21 @@
 
         wasPlaying = true;
         logoEl.classList.add("is-audio-active");
+
+        if (window.ToastyyFX && typeof window.ToastyyFX.setAudioPulse === "function") {
+          if (document.documentElement.dataset.fx === "full") {
+            window.ToastyyFX.setAudioPulse({
+              playing: true,
+              kick: beatSpike,
+              bass: bassHit,
+              mid,
+              high: Math.max(high * 0.65, highHit),
+              loudness
+            });
+          } else {
+            window.ToastyyFX.setAudioPulse({ playing: false });
+          }
+        }
 
         // Trigger crisp groove bounce ONLY on true kick / 808 hit spikes (never on sustained background bass)
         if (beatSpike > 0) {
