@@ -4,11 +4,64 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Toastyy — toastyy.art</title>
+  <script>
+    (function () {
+      var p = (location.pathname || "/").toLowerCase();
+      var q = (location.search || "").toLowerCase();
+      if (/^\/(fly-fishing|petes-pretzels)(\/|$)/.test(p) || /[?&]go=(fishing|fly-fishing|pretzels|petes-pretzels)\b/.test(q)) {
+        document.documentElement.classList.add("shell-mode-game");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script src="toastyy-fx.js"></script>
+  <script src="shell.js"></script>
+  <script src="music-deck.js"></script>
   <script src="home-auth.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>🍞</text></svg>">
   <style>
+    /* Persistent toastyy.art Shell Layout */
+    html.shell-mode-game,
+    html.shell-mode-game body {
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    html.shell-mode-game #shell-home-view,
+    html.shell-mode-game .crt-overlay {
+      display: none !important;
+    }
+
+    html:not(.shell-mode-game) #toastyy-bar,
+    html:not(.shell-mode-game) #shell-game-stage {
+      display: none !important;
+    }
+
+    #shell-home-view {
+      width: 100%;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #shell-game-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+      background: var(--bg-page, var(--bg));
+    }
+
+    #shell-game-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: transparent;
+    }
+
     .wrap {
       width: 100%;
       min-height: 100vh;
@@ -495,7 +548,7 @@
       flex: 1;
     }
 
-    #toast-now-playing-box {
+    #home-now-playing-box {
       width: 100%;
       min-width: 0;
       overflow: hidden;
@@ -507,7 +560,7 @@
       text-shadow: 0 0 4px color-mix(in srgb, #ade0ff 30%, var(--accent) 20%);
     }
 
-    #toast-now-playing {
+    #home-now-playing {
       display: inline-block;
       white-space: nowrap;
       will-change: transform;
@@ -520,7 +573,7 @@
       height: 14px;
     }
 
-    #toast-eq-canvas {
+    #home-eq-canvas {
       display: block;
       width: 96px;
       height: 14px;
@@ -530,7 +583,7 @@
       border: 1px solid rgba(159, 212, 255, 0.3);
     }
 
-    #toast-seek {
+    #home-seek {
       flex: 1;
       min-width: 36px;
       height: 12px;
@@ -578,7 +631,7 @@
       background: color-mix(in srgb, #2d3544 75%, var(--accent) 25%);
     }
 
-    #toast-play-toggle {
+    #home-play-toggle {
       border-color: var(--accent);
       color: var(--accent);
       font-weight: 700;
@@ -594,7 +647,7 @@
       opacity: 0.85;
     }
 
-    #toast-volume {
+    #home-volume {
       width: 36px;
       accent-color: var(--accent);
       cursor: pointer;
@@ -752,7 +805,7 @@
       animation: home-rgb-border 6s linear infinite;
     }
 
-    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #toast-play-toggle,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #home-play-toggle,
     html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .home-fx-btn {
       animation: home-rgb-accent-text 6s linear infinite;
     }
@@ -1032,7 +1085,7 @@
         font-size: 8.5px;
       }
 
-      #toast-volume {
+      #home-volume {
         width: 34px;
       }
 
@@ -1085,6 +1138,11 @@
   </style>
 </head>
 <body>
+  <div id="shell-game-stage" aria-label="Game View">
+    <iframe id="shell-game-frame" title="Toastyy Game" allow="autoplay; fullscreen"></iframe>
+  </div>
+
+  <div id="shell-home-view">
   <div class="crt-overlay" aria-hidden="true"></div>
 
   <button type="button" id="btn-open-auth" class="home-auth-btn" title="Sign in to sync unlocked game themes">&gt; LOGIN</button>
@@ -1107,8 +1165,8 @@
         <button type="button" class="games-dropbtn" aria-haspopup="true">Games ▾</button>
         <div class="games-dropdown-menu" role="menu">
           <div class="games-dropdown-box">
-            <a href="https://prod-toastyy.github.io/petes-pretzels/" target="_blank" rel="noopener noreferrer">Pete's Pretzels</a>
-            <a href="https://prod-toastyy.github.io/fly-fishing/" target="_blank" rel="noopener noreferrer">Fly Fishing</a>
+            <a href="/petes-pretzels/" data-toastyy-route="pretzels">Pete's Pretzels</a>
+            <a href="/fly-fishing/" data-toastyy-route="fishing">Fly Fishing</a>
             <span class="future-game-item">More Games — Coming Soon</span>
           </div>
         </div>
@@ -1121,8 +1179,8 @@
       <div class="ipod-lcd-screen">
         <div class="toast-deck-header">
           <div class="toast-deck-now">
-            <span id="toast-now-playing-box" title="Loading...">
-              <span id="toast-now-playing">Loading...</span>
+            <span id="home-now-playing-box" title="Loading...">
+              <span id="home-now-playing">Loading...</span>
             </span>
           </div>
           <a
@@ -1134,86 +1192,84 @@
         </div>
 
         <div class="ipod-lcd-subrow">
-          <canvas id="toast-eq-canvas" width="96" height="14" aria-hidden="true"></canvas>
-          <input id="toast-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+          <canvas id="home-eq-canvas" width="96" height="14" aria-hidden="true"></canvas>
+          <input id="home-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
         </div>
 
-        <div id="toast-xy-drawer" class="toast-slide-drawer">
+        <div id="home-xy-drawer" class="toast-slide-drawer">
           <div class="toast-drawer-head">
             <span>X/Y PAD</span>
-            <button type="button" id="xy-reset-btn" class="drawer-mini-btn">Reset</button>
+            <button type="button" id="home-xy-reset-btn" class="drawer-mini-btn">Reset</button>
           </div>
-          <div id="xy-pad" class="xy-pad" role="slider" aria-label="X Speed and Y Tone Pad" tabindex="0">
-            <div id="xy-puck" class="xy-puck"></div>
+          <div id="home-xy-pad" class="xy-pad" role="slider" aria-label="X Speed and Y Tone Pad" tabindex="0">
+            <div id="home-xy-puck" class="xy-puck"></div>
           </div>
           <div class="xy-readout">
-            <span id="xy-speed-readout">SPD 1.00x</span>
-            <span id="xy-tone-readout">TONE 0%</span>
+            <span id="home-xy-speed-readout">SPD 1.00x</span>
+            <span id="home-xy-tone-readout">TONE 0%</span>
           </div>
         </div>
 
-        <div id="toast-fx-drawer" class="toast-slide-drawer">
+        <div id="home-fx-drawer" class="toast-slide-drawer">
           <div class="toast-drawer-head">
             <span>FX KNOBS</span>
-            <button type="button" id="fx-reset-btn" class="drawer-mini-btn">Flat</button>
+            <button type="button" id="home-fx-reset-btn" class="drawer-mini-btn">Flat</button>
           </div>
           <div class="fx-knob-grid">
             <div class="fx-knob-slot">
-              <div id="knob-hpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="High Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <div id="home-knob-hpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="High Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
               <span class="fx-knob-name">HI-PASS</span>
-              <span id="val-hpf" class="fx-knob-val">20Hz</span>
+              <span id="home-val-hpf" class="fx-knob-val">20Hz</span>
             </div>
             <div class="fx-knob-slot">
-              <div id="knob-lpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Low Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+              <div id="home-knob-lpf" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Low Pass Filter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
               <span class="fx-knob-name">LOW-PASS</span>
-              <span id="val-lpf" class="fx-knob-val">20kHz</span>
+              <span id="home-val-lpf" class="fx-knob-val">20kHz</span>
             </div>
             <div class="fx-knob-slot">
-              <div id="knob-reverb" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Reverb" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <div id="home-knob-reverb" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Reverb" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
               <span class="fx-knob-name">REVERB</span>
-              <span id="val-reverb" class="fx-knob-val">0%</span>
+              <span id="home-val-reverb" class="fx-knob-val">0%</span>
             </div>
             <div class="fx-knob-slot">
-              <div id="knob-bass" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bass Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <div id="home-knob-bass" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bass Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
               <span class="fx-knob-name">BASS</span>
-              <span id="val-bass" class="fx-knob-val">+0.0dB</span>
+              <span id="home-val-bass" class="fx-knob-val">+0.0dB</span>
             </div>
             <div class="fx-knob-slot">
-              <div id="knob-bitcrush" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bitcrush" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              <div id="home-knob-bitcrush" class="fx-knob-dial" role="slider" tabindex="0" aria-label="Bitcrush" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
               <span class="fx-knob-name">CRUSH</span>
-              <span id="val-bitcrush" class="fx-knob-val">0%</span>
+              <span id="home-val-bitcrush" class="fx-knob-val">0%</span>
             </div>
           </div>
         </div>
 
-        <div id="toast-music-drawer" class="toast-slide-drawer">
+        <div id="home-music-drawer" class="toast-slide-drawer">
           <div class="toast-drawer-head">
-            <span>TRACKS</span>
-            <span id="toast-time-readout">0:00 / 0:00</span>
+            <span id="home-list-heading">TRACKS</span>
+            <span id="home-time-readout">0:00 / 0:00</span>
           </div>
-          <div class="toast-track-list" id="toast-track-list"></div>
+          <div class="toast-track-list" id="home-track-list"></div>
         </div>
       </div>
 
       <div class="toast-deck-controls">
         <div class="toast-btn-group">
-          <button id="toast-play-toggle" class="toast-btn" type="button">Play</button>
-          <button id="toast-prev-btn" class="toast-btn" type="button" title="Previous">Prev</button>
-          <button id="toast-next-btn" class="toast-btn" type="button" title="Next">Next</button>
-          <button id="toast-xy-btn" class="toast-btn" type="button" title="X/Y Pad" aria-expanded="false" aria-controls="toast-xy-drawer">XY</button>
-          <button id="toast-fx-btn" class="toast-btn" type="button" title="FX Knobs" aria-expanded="false" aria-controls="toast-fx-drawer">FX</button>
-          <button id="toast-list-btn" class="toast-btn" type="button" title="Playlist" aria-expanded="false" aria-controls="toast-music-drawer">List</button>
+          <button id="home-play-toggle" class="toast-btn" type="button">Play</button>
+          <button id="home-prev-btn" class="toast-btn" type="button" title="Previous">Prev</button>
+          <button id="home-next-btn" class="toast-btn" type="button" title="Next">Next</button>
+          <button id="home-xy-btn" class="toast-btn" type="button" title="X/Y Pad" aria-expanded="false" aria-controls="home-xy-drawer">XY</button>
+          <button id="home-fx-btn" class="toast-btn" type="button" title="FX Knobs" aria-expanded="false" aria-controls="home-fx-drawer">FX</button>
+          <button id="home-list-btn" class="toast-btn" type="button" title="Playlist" aria-expanded="false" aria-controls="home-music-drawer">List</button>
         </div>
 
         <div class="toast-sliders-group">
           <span class="toast-pill-vol" title="Volume">
             <span>VOL</span>
-            <input id="toast-volume" type="range" min="0" max="100" value="75" step="1" aria-label="Volume">
+            <input id="home-volume" type="range" min="0" max="100" value="65" step="1" aria-label="Volume">
           </span>
         </div>
       </div>
-
-      <audio id="toast-audio" preload="metadata" playsinline></audio>
     </div>
   </main>
 
@@ -1346,6 +1402,7 @@
     </div>
     <select id="theme-select" aria-label="Color Theme"></select>
   </div>
+  </div><!-- /#shell-home-view -->
 
   <script>
     (() => {
@@ -1389,15 +1446,19 @@
       const PRETZELS_IDS = new Set(["emerald", "indigo", "sahara", "cyber", "coral", "glacial", "gold-solid", "diamond-sparkly", "rgb-rainbow"]);
 
       if (window.ToastyyFX && typeof window.ToastyyFX.init === "function") {
-        window.ToastyyFX.init({ current: "home", mountBar: false, manageTheme: true, fxCanvas: true, fxZIndex: 0 });
-        // Home page FX defaults automatically to ON (High) on PC only, and OFF on mobile
+        const initRoute = window.ToastyyShell ? window.ToastyyShell.getRoute() : "home";
+        window.ToastyyFX.init({ current: initRoute, mountBar: true, manageTheme: true, fxCanvas: true, fxZIndex: 0 });
+        // Honor shared toastyy_fx cookie/localStorage, falling back to PC=High, mobile=Off
         const HOME_FX_KEY = "toastyy_home_fx_v1";
-        let homeFxPref = null;
-        try { homeFxPref = localStorage.getItem(HOME_FX_KEY); } catch (_) {}
-        const isMobile = typeof window.ToastyyFX.isMobile === "function" && window.ToastyyFX.isMobile();
-        const autoFx = isMobile ? "off" : "full";
-        const initialFx = (homeFxPref === "full" || homeFxPref === "low" || homeFxPref === "off") ? homeFxPref : autoFx;
-        window.ToastyyFX.setFx(initialFx, { persist: false });
+        let fxPref = window.ToastyyFX.getFx();
+        try {
+          const legacyHomeFx = localStorage.getItem(HOME_FX_KEY);
+          if (!document.cookie.includes("toastyy_fx=") && !localStorage.getItem("toastyy_fx") &&
+              (legacyHomeFx === "full" || legacyHomeFx === "low" || legacyHomeFx === "off")) {
+            fxPref = legacyHomeFx;
+          }
+        } catch (_) {}
+        window.ToastyyFX.setFx(fxPref, { persist: false });
       }
 
       const allThemes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
@@ -1540,11 +1601,29 @@
           const cur = (document.documentElement.dataset.fx || "full");
           const next = cur === "full" ? "low" : (cur === "low" ? "off" : "full");
           try { localStorage.setItem("toastyy_home_fx_v1", next); } catch (_) {}
-          window.ToastyyFX.setFx(next, { persist: false });
+          window.ToastyyFX.setFx(next, { persist: true });
           syncFxButton();
         });
       }
       window.addEventListener("toastyy-fx-change", syncFxButton);
+
+      window.ToastyyHomeUI = {
+        onShow() {
+          refreshThemesForAuth();
+          renderAuthUI("show");
+          if (window.HomeAuth && window.HomeAuth.user && !window.HomeAuth.syncing) {
+            window.HomeAuth.syncThemes();
+          }
+          window.dispatchEvent(new CustomEvent("toastyy-home-shown"));
+        },
+        syncThemeFromShell(themeId) {
+          if (themeId) syncHomeVars(themeId);
+          if (select && themeId) {
+            const opt = Array.from(select.options || []).find((o) => o.value === themeId && !o.disabled);
+            if (opt) select.value = themeId;
+          }
+        }
+      };
 
       // ---------- Top-Right Login / Account Sync Modal ----------
       const authBtn = document.getElementById("btn-open-auth");
@@ -1812,1346 +1891,7 @@
         renderAuthUI("boot");
       }
     })();
-
-    const HOME_BITCRUSH_WORKLET_CODE = `
-      class ToastyyBitcrusher extends AudioWorkletProcessor {
-        static get parameterDescriptors() {
-          return [{ name: "amount", defaultValue: 0, minValue: 0, maxValue: 1, automationRate: "k-rate" }];
-        }
-        constructor() {
-          super();
-          this._phase = 0;
-          this._last = [];
-        }
-        process(inputs, outputs, parameters) {
-          const input = inputs[0];
-          const output = outputs[0];
-          if (!input || !output || !output.length) return true;
-          const inCh = input.length;
-          if (!inCh) return true;
-          const outCh = output.length;
-          const amt = parameters.amount[0];
-          if (amt <= 0.001) {
-            for (let c = 0; c < outCh; c++) {
-              const src = input[Math.min(c, inCh - 1)];
-              if (src) output[c].set(src);
-            }
-            return true;
-          }
-          const bits = 12 - Math.pow(amt, 0.72) * 9.5;
-          const step = Math.pow(0.5, bits - 1);
-          const normFreq = Math.max(0.045, Math.pow(1 - amt * 0.88, 2.3));
-          const wet = Math.min(1, amt * 8);
-          const dry = 1 - wet;
-          const len = output[0].length;
-          for (let i = 0; i < len; i++) {
-            this._phase += normFreq;
-            const hold = this._phase >= 1.0;
-            if (hold) this._phase -= 1.0;
-            for (let c = 0; c < outCh; c++) {
-              const s = input[Math.min(c, inCh - 1)][i];
-              if (hold) {
-                this._last[c] = step * Math.floor(s / step + 0.5);
-              }
-              output[c][i] = dry * s + wet * (this._last[c] || 0);
-            }
-          }
-          return true;
-        }
-      }
-      registerProcessor("toastyy-bitcrusher", ToastyyBitcrusher);
-    `;
-
-    function makeHomeBitcrushCurve(amt) {
-      if (amt <= 0.001) return null;
-      const n = 4096;
-      const curve = new Float32Array(n);
-      const bits = 10 - Math.pow(amt, 0.75) * 7.5;
-      const levels = Math.max(2, Math.pow(2, bits - 1));
-      const wet = Math.min(1, amt * 6);
-      const dry = 1 - wet;
-      for (let i = 0; i < n; i++) {
-        const x = (i * 2) / (n - 1) - 1;
-        const q = Math.round(x * levels) / levels;
-        curve[i] = dry * x + wet * q;
-      }
-      return curve;
-    }
-
-    const toastAudioMeter = {
-      audioEl: null,
-      actx: null,
-      analyser: null,
-      freqData: null,
-      timeData: null,
-      sourceNode: null,
-      hpfNode: null,
-      lpfNode: null,
-      bassNode: null,
-      crushIn: null,
-      crushOut: null,
-      crushShaper: null,
-      crushWorklet: null,
-      crushWorkletReady: false,
-      crushWorkletLoading: false,
-      lastShaperPct: -1,
-      dryGain: null,
-      wetGain: null,
-      masterGain: null,
-      convolverNode: null,
-      activeOnPlay: false,
-      volumeGain: 0.75,
-      bassAvg: 0.45,
-      prevLow: 0,
-      peakRef: 0.65,
-      lastHitAt: 0,
-      punchEnv: 0,
-      lowSlow: 0,
-      midPeak: 0.25,
-      highPeak: 0.15,
-      midEnv: 0,
-      highEnv: 0,
-      highSlow: 0,
-      highPrev: 0,
-      lastHighHitAt: 0,
-      highHitEnv: 0,
-      crushRoute: "bypass",
-      reverbConnected: false,
-      fxParams: { hpf: 0, lpf: 1, reverb: 0, bass: 0, bitcrush: 0 },
-
-      isMobile() {
-        return Boolean(
-          (window.ToastyyFX && typeof window.ToastyyFX.isMobile === "function" && window.ToastyyFX.isMobile()) ||
-          window.innerWidth <= 768
-        );
-      },
-
-      createReverbBuffer(actx) {
-        const sr = actx.sampleRate;
-        const durSec = this.isMobile() ? 0.95 : 1.8;
-        const len = Math.floor(sr * durSec);
-        const buf = actx.createBuffer(2, len, sr);
-        for (let ch = 0; ch < 2; ch++) {
-          const data = buf.getChannelData(ch);
-          for (let i = 0; i < len; i++) {
-            const decay = Math.pow(1 - i / len, 2.1);
-            data[i] = ((Math.random() * 2 - 1) * 0.7 + Math.sin(i * 0.03) * 0.15) * decay;
-          }
-        }
-        return buf;
-      },
-
-      setReverbConnected(shouldConnect) {
-        if (!this.actx || !this.crushOut || !this.wetGain || !this.analyser) return;
-        if (shouldConnect && !this.reverbConnected) {
-          if (!this.convolverNode) {
-            this.convolverNode = this.actx.createConvolver();
-            this.convolverNode.buffer = this.createReverbBuffer(this.actx);
-          }
-          try {
-            this.crushOut.connect(this.convolverNode);
-            this.convolverNode.connect(this.wetGain);
-            this.wetGain.connect(this.analyser);
-            this.reverbConnected = true;
-          } catch (_) {}
-        } else if (!shouldConnect && this.reverbConnected) {
-          try { this.crushOut.disconnect(this.convolverNode); } catch (_) {}
-          try { this.convolverNode.disconnect(this.wetGain); } catch (_) {}
-          try { this.wetGain.disconnect(this.analyser); } catch (_) {}
-          this.reverbConnected = false;
-        }
-      },
-
-      setCrushRoute(mode) {
-        if (!this.crushIn || !this.crushOut || this.crushRoute === mode) return;
-        try { this.crushIn.disconnect(); } catch (_) {}
-        if (this.crushShaper) { try { this.crushShaper.disconnect(); } catch (_) {} }
-        if (this.crushWorklet) { try { this.crushWorklet.disconnect(); } catch (_) {} }
-
-        if (mode === "worklet" && this.crushWorklet) {
-          this.crushIn.connect(this.crushWorklet);
-          this.crushWorklet.connect(this.crushOut);
-          this.crushRoute = "worklet";
-        } else if (mode === "shaper" && this.crushShaper) {
-          this.crushIn.connect(this.crushShaper);
-          this.crushShaper.connect(this.crushOut);
-          this.crushRoute = "shaper";
-        } else {
-          this.crushIn.connect(this.crushOut);
-          this.crushRoute = "bypass";
-        }
-      },
-
-      initBitcrushWorklet() {
-        if (this.crushWorkletReady || this.crushWorkletLoading) return;
-        if (!this.actx || !this.actx.audioWorklet || typeof AudioWorkletNode === "undefined") return;
-        if (typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
-        this.crushWorkletLoading = true;
-        let blobUrl = "";
-        try {
-          blobUrl = URL.createObjectURL(new Blob([HOME_BITCRUSH_WORKLET_CODE], { type: "application/javascript" }));
-          this.actx.audioWorklet.addModule(blobUrl).then(() => {
-            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
-            if (!this.actx || !this.crushIn || !this.crushOut) return;
-            try {
-              const node = new AudioWorkletNode(this.actx, "toastyy-bitcrusher");
-              this.crushWorklet = node;
-              this.crushWorkletReady = true;
-              this.applyFxToNodes();
-            } catch (_) {}
-          }).catch(() => {
-            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
-          });
-        } catch (_) {
-          if (blobUrl) {
-            try { URL.revokeObjectURL(blobUrl); } catch (_) {}
-          }
-        }
-      },
-
-      applyFxToNodes() {
-        if (!this.actx || !this.hpfNode || !this.lpfNode || !this.bassNode || !this.dryGain || !this.wetGain) {
-          return;
-        }
-        const now = this.actx.currentTime;
-        const hpfFreq = 20 * Math.pow(2500 / 20, this.fxParams.hpf);
-        const lpfFreq = 200 * Math.pow(20000 / 200, this.fxParams.lpf);
-        const bassDb = this.fxParams.bass * 14;
-        const revMix = this.fxParams.reverb * 0.75;
-        const crushAmt = this.fxParams.bitcrush || 0;
-
-        this.hpfNode.frequency.setTargetAtTime(hpfFreq, now, 0.015);
-        this.lpfNode.frequency.setTargetAtTime(lpfFreq, now, 0.015);
-        this.bassNode.gain.setTargetAtTime(bassDb, now, 0.015);
-
-        if (revMix > 0.004) {
-          this.setReverbConnected(true);
-          this.wetGain.gain.setTargetAtTime(revMix, now, 0.02);
-          this.dryGain.gain.setTargetAtTime(1 - revMix * 0.15, now, 0.02);
-        } else {
-          this.wetGain.gain.setTargetAtTime(0, now, 0.015);
-          this.dryGain.gain.setTargetAtTime(1, now, 0.015);
-          this.setReverbConnected(false);
-        }
-
-        if (crushAmt <= 0.005) {
-          this.setCrushRoute("bypass");
-          this.lastShaperPct = 0;
-        } else {
-          if (!this.crushWorkletReady && !this.crushWorkletLoading) {
-            this.initBitcrushWorklet();
-          }
-          if (this.crushWorkletReady && this.crushWorklet) {
-            this.setCrushRoute("worklet");
-            const p = this.crushWorklet.parameters && this.crushWorklet.parameters.get("amount");
-            if (p) p.setTargetAtTime(crushAmt, now, 0.015);
-          } else if (this.crushShaper) {
-            this.setCrushRoute("shaper");
-            const pct = Math.round(crushAmt * 100);
-            if (pct !== this.lastShaperPct) {
-              this.lastShaperPct = pct;
-              this.crushShaper.curve = makeHomeBitcrushCurve(crushAmt);
-            }
-          }
-        }
-      },
-
-      applyMasterGain(gainVal, instant = false) {
-        const clamped = Math.max(0, Math.min(1, Number(gainVal) || 0));
-        this.volumeGain = clamped;
-        if (this.audioEl) {
-          this.audioEl.muted = clamped <= 0.0005;
-        }
-        if (this.sourceNode && this.masterGain && this.actx) {
-          if (this.audioEl) {
-            try { this.audioEl.volume = 1; } catch (_) {}
-          }
-          const now = this.actx.currentTime;
-          if (instant) {
-            this.masterGain.gain.cancelScheduledValues(now);
-            this.masterGain.gain.setValueAtTime(clamped, now);
-          } else {
-            this.masterGain.gain.setTargetAtTime(clamped, now, 0.015);
-          }
-        } else if (this.audioEl) {
-          try { this.audioEl.volume = clamped; } catch (_) {}
-        }
-      },
-
-      setFxParam(key, normVal, userInitiated = false) {
-        this.fxParams[key] = Math.max(0, Math.min(1, Number(normVal) || 0));
-        if (userInitiated) {
-          this.ensureGraph();
-        }
-        if (this.sourceNode) {
-          if (this.actx && this.actx.state === "suspended") {
-            this.actx.resume().catch(() => {});
-          }
-          this.applyFxToNodes();
-        }
-      },
-
-      ensureGraph() {
-        if (!this.audioEl) return false;
-        if (window.location.protocol === "file:") return false;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return false;
-
-        try {
-          if (!this.actx) {
-            this.actx = new AudioCtx();
-          }
-          if (!this.sourceNode) {
-            this.sourceNode = this.actx.createMediaElementSource(this.audioEl);
-
-            this.hpfNode = this.actx.createBiquadFilter();
-            this.hpfNode.type = "highpass";
-            this.hpfNode.Q.value = 0.7;
-
-            this.lpfNode = this.actx.createBiquadFilter();
-            this.lpfNode.type = "lowpass";
-            this.lpfNode.Q.value = 0.7;
-
-            this.bassNode = this.actx.createBiquadFilter();
-            this.bassNode.type = "lowshelf";
-            this.bassNode.frequency.value = 115;
-
-            this.crushIn = this.actx.createGain();
-            this.crushOut = this.actx.createGain();
-            this.crushShaper = this.actx.createWaveShaper();
-            this.crushShaper.oversample = "none";
-            this.crushShaper.curve = null;
-
-            this.dryGain = this.actx.createGain();
-            this.wetGain = this.actx.createGain();
-            this.wetGain.gain.value = 0;
-
-            this.analyser = this.actx.createAnalyser();
-            this.analyser.fftSize = this.isMobile() ? 512 : 1024;
-            this.analyser.smoothingTimeConstant = 0.14;
-            this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
-            this.timeData = new Uint8Array(this.analyser.fftSize);
-
-            this.masterGain = this.actx.createGain();
-
-            this.sourceNode.connect(this.hpfNode);
-            this.hpfNode.connect(this.lpfNode);
-            this.lpfNode.connect(this.bassNode);
-            this.bassNode.connect(this.crushIn);
-            this.crushIn.connect(this.crushOut);
-            this.crushRoute = "bypass";
-
-            this.crushOut.connect(this.dryGain);
-            this.dryGain.connect(this.analyser);
-
-            this.analyser.connect(this.masterGain);
-            this.masterGain.connect(this.actx.destination);
-
-            this.applyFxToNodes();
-            this.applyMasterGain(this.volumeGain, true);
-          }
-          return true;
-        } catch (err) {
-          return false;
-        }
-      },
-
-      activate() {
-        this.activeOnPlay = true;
-        if (!this.audioEl) return;
-        const ok = this.ensureGraph();
-        this.applyMasterGain(this.volumeGain, false);
-        if (ok && this.actx && this.actx.state === "suspended") {
-          this.actx.resume().catch(() => {});
-        }
-      },
-
-      deactivate() {
-        this.activeOnPlay = false;
-        this.punchEnv = 0;
-        this.prevLow = 0;
-      },
-
-      getVolMultiplier() {
-        if (!this.audioEl || this.audioEl.muted) return 0;
-        return Math.max(0, Math.min(1, Number(this.volumeGain) || 0));
-      },
-
-      // Onset detector. Bass: compares the sub/kick band against a short rolling average
-      // (relative, so quiet and loud tracks both work) and fires on every real attack.
-      // Mids/highs: smooth, auto-normalised levels plus a hi-hat/snare transient pulse.
-      readNow(now = performance.now()) {
-        const idle = (playing) => ({ beatSpike: 0, bassHit: 0, loudness: 0, mid: 0, high: 0, highHit: 0, playing });
-
-        if (!this.activeOnPlay || !this.audioEl || this.audioEl.paused) {
-          this.punchEnv = 0;
-          this.prevLow = 0;
-          this.lowSlow = 0;
-          this.midEnv = 0;
-          this.highEnv = 0;
-          this.highHitEnv = 0;
-          return idle(false);
-        }
-
-        const vol = this.getVolMultiplier();
-        if (vol <= 0.001) {
-          this.punchEnv = 0;
-          this.midEnv = 0;
-          this.highEnv = 0;
-          this.highHitEnv = 0;
-          return idle(true);
-        }
-
-        if (this.analyser && this.freqData && this.timeData && this.actx && this.actx.state === "running") {
-          this.analyser.getByteFrequencyData(this.freqData);
-          this.analyser.getByteTimeDomainData(this.timeData);
-          const f = this.freqData;
-          const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-          // ---------- BASS (kick / 808): ~43-215 Hz (scales cleanly for 512 & 1024 FFT) ----------
-          const halfFft = f.length <= 256;
-          const low = halfFft
-            ? (f[1] * 0.45 + f[2] * 0.38 + f[3] * 0.17) / 255
-            : (f[1] * 0.24 + f[2] * 0.34 + f[3] * 0.24 + f[4] * 0.12 + f[5] * 0.06) / 255;
-          const rise = low - this.prevLow;
-          this.prevLow = low;
-
-          // ~10-frame rolling average: a hit has to stand clearly above what just played
-          this.lowSlow = this.lowSlow * 0.90 + low * 0.10;
-          this.peakRef = Math.max(low, this.peakRef * 0.997, 0.30);
-          const over = low - this.lowSlow;
-
-          let beatSpike = 0;
-          if (
-            now - this.lastHitAt >= 75 &&
-            low >= 0.15 &&
-            rise > 0.007 &&
-            over > Math.max(0.020, this.peakRef * 0.04)
-          ) {
-            this.lastHitAt = now;
-            const strength = clamp01(over / (this.peakRef * 0.38));
-            beatSpike = Math.max(0.35, strength) * vol;
-            this.punchEnv = Math.max(this.punchEnv, beatSpike);
-          } else {
-            this.punchEnv *= 0.82;
-            if (this.punchEnv < 0.015) this.punchEnv = 0;
-          }
-
-          // ---------- MIDS: ~260 Hz - 1.3 kHz ----------
-          const mStart = halfFft ? 3 : 6;
-          const mEnd = Math.min(f.length - 1, halfFft ? 15 : 30);
-          let mSum = 0;
-          for (let i = mStart; i <= mEnd; i++) mSum += f[i];
-          const midRaw = mSum / Math.max(1, mEnd - mStart + 1) / 255;
-          this.midPeak = Math.max(midRaw, this.midPeak * 0.998, 0.12);
-          const midLvl = Math.pow(clamp01(midRaw / this.midPeak), 1.5);
-          this.midEnv = midLvl > this.midEnv ? midLvl : this.midEnv * 0.86 + midLvl * 0.14;
-
-          // ---------- HIGHS: ~1.3 - 11 kHz ----------
-          const hStart = mEnd + 1;
-          const hEnd = Math.min(f.length - 1, halfFft ? 130 : 260);
-          let hSum = 0;
-          for (let i = hStart; i <= hEnd; i++) hSum += f[i];
-          const highRaw = hSum / Math.max(1, hEnd - hStart + 1) / 255;
-          this.highPeak = Math.max(highRaw, this.highPeak * 0.998, 0.08);
-          const highLvl = Math.pow(clamp01(highRaw / this.highPeak), 1.5);
-          this.highEnv = highLvl > this.highEnv ? highLvl : this.highEnv * 0.84 + highLvl * 0.16;
-
-          // Hi-hat / snare / clap transient pulse
-          const highRise = highRaw - this.highPrev;
-          this.highPrev = highRaw;
-          this.highSlow = this.highSlow * 0.88 + highRaw * 0.12;
-          const highOver = highRaw - this.highSlow;
-          if (
-            now - this.lastHighHitAt >= 60 &&
-            highRise > 0.004 &&
-            highOver > Math.max(0.008, this.highPeak * 0.10)
-          ) {
-            this.lastHighHitAt = now;
-            this.highHitEnv = Math.max(this.highHitEnv, Math.max(0.3, clamp01(highOver / (this.highPeak * 0.5))));
-          } else {
-            this.highHitEnv *= 0.80;
-            if (this.highHitEnv < 0.015) this.highHitEnv = 0;
-          }
-
-          let sqSum = 0;
-          for (let i = 0; i < this.timeData.length; i++) {
-            const centered = (this.timeData[i] - 128) / 128;
-            sqSum += centered * centered;
-          }
-          const rms = Math.sqrt(sqSum / this.timeData.length);
-          const loudness = Math.min(1, rms * 2.2) * vol;
-
-          return {
-            beatSpike,
-            bassHit: this.punchEnv,
-            loudness,
-            mid: this.midEnv * vol,
-            high: this.highEnv * vol,
-            highHit: this.highHitEnv * vol,
-            playing: true
-          };
-        }
-
-        return idle(true);
-      }
-    };
-
-    // 8 FPS compact LCD equalizer visualizer tinted with active theme
-    (() => {
-      const eqCanvas = document.getElementById("toast-eq-canvas");
-      if (!eqCanvas) return;
-      const eqCtx = eqCanvas.getContext("2d");
-      const barCount = 12;
-      const heights = new Array(barCount).fill(0.12);
-      let lastEqTime = 0;
-      let cachedAccent = "#9be0ff";
-      let cachedFg = "#ffffff";
-      function refreshEqColors() {
-        const rootStyle = getComputedStyle(document.documentElement);
-        cachedAccent = rootStyle.getPropertyValue("--accent").trim() || "#9be0ff";
-        cachedFg = rootStyle.getPropertyValue("--fg").trim() || "#ffffff";
-      }
-      refreshEqColors();
-      document.getElementById("theme-select")?.addEventListener("change", () => setTimeout(refreshEqColors, 0));
-
-      function renderEq(now) {
-        requestAnimationFrame(renderEq);
-        if (document.hidden) return;
-        if (now - lastEqTime < 1000 / 8) return;
-        lastEqTime = now;
-
-        const w = eqCanvas.width;
-        const h = eqCanvas.height;
-        const playing = toastAudioMeter.activeOnPlay && toastAudioMeter.audioEl && !toastAudioMeter.audioEl.paused;
-        const vol = toastAudioMeter.getVolMultiplier();
-        if (!playing && heights.every((v) => v <= 0.13)) return;
-        eqCtx.clearRect(0, 0, w, h);
-
-        const hasFreq = playing && vol > 0.001 && toastAudioMeter.analyser && toastAudioMeter.freqData &&
-          toastAudioMeter.actx && toastAudioMeter.actx.state === "running";
-        const usableBins = hasFreq ? Math.max(barCount, Math.floor(toastAudioMeter.freqData.length * 0.55)) : 0;
-
-        for (let i = 0; i < barCount; i++) {
-          let target = 0.12;
-          if (playing && vol > 0.001) {
-            if (hasFreq) {
-              const startBin = Math.floor((i / barCount) * usableBins);
-              const endBin = Math.max(startBin + 1, Math.floor(((i + 1) / barCount) * usableBins));
-              let sum = 0;
-              for (let b = startBin; b < endBin; b++) {
-                sum += toastAudioMeter.freqData[b];
-              }
-              const avg = (sum / (endBin - startBin)) / 255;
-              const boost = i < 3 ? toastAudioMeter.punchEnv * 0.45 : 0;
-              target = Math.max(0.15, Math.min(1, avg * 1.15 + boost));
-            } else {
-              const wave = 0.5 + 0.5 * Math.sin(now * 0.009 + i * 0.55);
-              target = Math.max(0.18, Math.min(0.9, 0.22 + wave * 0.55));
-            }
-          }
-          heights[i] = heights[i] * 0.35 + target * 0.65;
-        }
-
-        const gap = 2;
-        const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
-
-        for (let i = 0; i < barCount; i++) {
-          const bh = Math.max(2, Math.round(heights[i] * (h - 3)));
-          const x = Math.round(i * (barW + gap));
-          const y = h - bh - 1;
-          eqCtx.fillStyle = heights[i] > 0.72 ? cachedFg : cachedAccent;
-          eqCtx.fillRect(x, y, Math.round(barW), bh);
-        }
-      }
-
-      requestAnimationFrame(renderEq);
-    })();
-
-    // Homepage-only aggressive 808-peak reactive ASCII logo
-    (() => {
-      const logoEl = document.getElementById("toast-ascii-logo");
-      const wrapEl = document.getElementById("toast-music-wrap");
-      if (!logoEl) return;
-
-      const originalText = logoEl.textContent;
-      const glyphs = [":", "+", "#", "*", ".", "/", "\\", "?", "~", "%", "@"];
-      const nonSpaceIndices = [];
-      for (let i = 0; i < originalText.length; i++) {
-        const ch = originalText[i];
-        if (ch !== " " && ch !== "\n" && ch !== "\r") {
-          nonSpaceIndices.push(i);
-        }
-      }
-
-      let lastSparkTime = 0;
-      let lastHitSparkTime = 0;
-      let restoreTimeout = null;
-
-      function triggerGlyphSpark(extraCount = 0) {
-        const chars = originalText.split("");
-        const count = 1 + Math.floor(Math.random() * 2) + Math.min(5, extraCount);
-        const picked = new Set();
-        while (picked.size < count && picked.size < nonSpaceIndices.length) {
-          picked.add(nonSpaceIndices[Math.floor(Math.random() * nonSpaceIndices.length)]);
-        }
-
-        const frag = document.createDocumentFragment();
-        let lastIdx = 0;
-        const sorted = Array.from(picked).sort((a, b) => a - b);
-
-        for (const idx of sorted) {
-          if (idx > lastIdx) {
-            frag.appendChild(document.createTextNode(chars.slice(lastIdx, idx).join("")));
-          }
-          const span = document.createElement("span");
-          span.className = "ascii-glitch-spark";
-          span.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-          frag.appendChild(span);
-          lastIdx = idx + 1;
-        }
-        if (lastIdx < chars.length) {
-          frag.appendChild(document.createTextNode(chars.slice(lastIdx).join("")));
-        }
-        logoEl.replaceChildren(frag);
-
-        if (restoreTimeout) clearTimeout(restoreTimeout);
-        restoreTimeout = setTimeout(() => {
-          logoEl.textContent = originalText;
-        }, 70);
-      }
-
-      let lastLogoTick = 0;
-      let bounceY = 0;
-      let bounceVel = 0;
-      let scalePop = 0;
-      let shakeAmp = 0;
-      let shakePhase = 0;
-      let glowImpulse = 0;
-      let smoothLoudness = 0;
-      let smoothMid = 0;
-      let smoothHigh = 0;
-      let highImpulse = 0;
-      let wasPlaying = false;
-
-      function tickLogo(now) {
-        requestAnimationFrame(tickLogo);
-        if (document.hidden) return;
-        const mobile = toastAudioMeter.isMobile();
-        if (mobile && now - lastLogoTick < 50) return;
-        const dt = lastLogoTick ? Math.min(0.05, Math.max(0.008, (now - lastLogoTick) / 1000)) : 0.016;
-        lastLogoTick = now;
-
-        const { beatSpike, bassHit, loudness, mid, high, highHit, playing } = toastAudioMeter.readNow(now);
-
-        if (!playing) {
-          if (wasPlaying) {
-            wasPlaying = false;
-            bounceY = 0;
-            bounceVel = 0;
-            scalePop = 0;
-            shakeAmp = 0;
-            glowImpulse = 0;
-            smoothLoudness = 0;
-            smoothMid = 0;
-            smoothHigh = 0;
-            highImpulse = 0;
-            logoEl.style.setProperty("--fx-shine", "38%");
-            logoEl.classList.remove("is-audio-active");
-            if (wrapEl) {
-              wrapEl.style.setProperty("--pill-glow-a", "6px");
-              wrapEl.style.setProperty("--pill-glow-b", "10px");
-            }
-            if (window.ToastyyFX && typeof window.ToastyyFX.setAudioPulse === "function") {
-              window.ToastyyFX.setAudioPulse({ playing: false });
-            }
-          }
-
-          if (!mobile && document.documentElement.dataset.fx !== "off" && now - lastSparkTime >= 520) {
-            lastSparkTime = now;
-            triggerGlyphSpark(0);
-          }
-
-          return;
-        }
-
-        wasPlaying = true;
-        logoEl.classList.add("is-audio-active");
-
-        if (window.ToastyyFX && typeof window.ToastyyFX.setAudioPulse === "function") {
-          if (document.documentElement.dataset.fx === "full") {
-            window.ToastyyFX.setAudioPulse({
-              playing: true,
-              kick: beatSpike,
-              bass: bassHit,
-              mid,
-              high: Math.max(high * 0.65, highHit),
-              loudness
-            });
-          } else {
-            window.ToastyyFX.setAudioPulse({ playing: false });
-          }
-        }
-
-        // Trigger crisp groove bounce ONLY on true kick / 808 hit spikes (never on sustained background bass)
-        if (beatSpike > 0) {
-          bounceVel = Math.min(bounceVel, -(175 + beatSpike * 255));
-          scalePop = Math.max(scalePop, 0.022 + beatSpike * 0.062);
-          glowImpulse = Math.max(glowImpulse, beatSpike);
-
-          // Big bass hit spikes get a brief, damped physical impact shake + spark burst (desktop only for DOM sparks)
-          if (beatSpike > 0.52) {
-            shakeAmp = Math.max(shakeAmp, (beatSpike - 0.44) * 9.5);
-            shakePhase = 0;
-            if (!mobile && now - lastHitSparkTime >= 110) {
-              lastHitSparkTime = now;
-              lastSparkTime = now;
-              triggerGlyphSpark(2 + Math.floor(beatSpike * 5));
-            }
-          } else if (!mobile && now - lastHitSparkTime >= 110) {
-            // smaller kicks still throw a few sparks
-            lastHitSparkTime = now;
-            lastSparkTime = now;
-            triggerGlyphSpark(1);
-          }
-        }
-
-        // Sparkles never stop while music plays on desktop (skipped on mobile to avoid DOM layout thrashing)
-        if (!mobile && document.documentElement.dataset.fx !== "off") {
-          const sparkGap = 420 / (1 + glowImpulse * 5 + smoothMid * 0.6);
-          if (now - lastSparkTime >= sparkGap) {
-            lastSparkTime = now;
-            triggerGlyphSpark(Math.round(glowImpulse * 3));
-          }
-        }
-
-        // Damped harmonic spring pulls logo smoothly back to rest in rhythm with the beat
-        const springForce = -270 * bounceY - 21 * bounceVel;
-        bounceVel += springForce * dt;
-        bounceY += bounceVel * dt;
-        if (Math.abs(bounceY) < 0.04 && Math.abs(bounceVel) < 0.5) {
-          bounceY = 0;
-          bounceVel = 0;
-        }
-
-        scalePop *= Math.exp(-11.5 * dt);
-        if (scalePop < 0.0005) scalePop = 0;
-
-        if (shakeAmp > 0.05) {
-          shakePhase += dt * 78;
-          shakeAmp *= Math.exp(-26 * dt);
-        } else {
-          shakeAmp = 0;
-        }
-
-        glowImpulse *= Math.exp(-7.5 * dt);
-        if (glowImpulse < 0.005) glowImpulse = 0;
-        smoothLoudness = smoothLoudness * 0.88 + loudness * 0.12;
-        // Mids/highs drive the glow independently of the bass bounce
-        smoothMid = smoothMid * 0.55 + mid * 0.45;
-        smoothHigh = smoothHigh * 0.50 + high * 0.50;
-        if (highHit > highImpulse) highImpulse = highHit;
-        highImpulse *= Math.exp(-9 * dt);
-        if (highImpulse < 0.005) highImpulse = 0;
-
-        const dx = (Math.sin(shakePhase) * shakeAmp).toFixed(2);
-        const dy = Math.max(-18, Math.min(6, bounceY)).toFixed(2);
-        const sx = (1 + scalePop).toFixed(3);
-        const sy = (1 + scalePop * 0.65).toFixed(3);
-        const rot = (Math.sin(shakePhase * 0.7) * shakeAmp * 0.16).toFixed(2);
-
-        logoEl.style.setProperty("--fx-x", dx + "px");
-        logoEl.style.setProperty("--fx-y", dy + "px");
-        logoEl.style.setProperty("--fx-scale-x", sx);
-        logoEl.style.setProperty("--fx-scale-y", sy);
-        logoEl.style.setProperty("--fx-rot", rot + "deg");
-
-        // Desktop gets full dynamic shadow/bloom repaints; mobile stays compositor-transform-only for smooth FPS
-        if (!mobile) {
-          const logoGlow = (6 + smoothLoudness * 3 + smoothMid * 11 + glowImpulse * 20).toFixed(1);
-          const logoSpread = (10 + smoothLoudness * 4 + smoothHigh * 16 + highImpulse * 14 + glowImpulse * 30).toFixed(1);
-          const logoBloom = (smoothLoudness * 1 + smoothMid * 2.5 + highImpulse * 5 + glowImpulse * 9).toFixed(1);
-          const logoShine = Math.min(90, 34 + smoothHigh * 30 + highImpulse * 26).toFixed(0);
-
-          logoEl.style.setProperty("--fx-glow", logoGlow + "px");
-          logoEl.style.setProperty("--fx-spread", logoSpread + "px");
-          logoEl.style.setProperty("--fx-bloom", logoBloom + "px");
-          logoEl.style.setProperty("--fx-shine", logoShine + "%");
-
-          if (wrapEl) {
-            const pillGlowA = (6 + smoothLoudness * 2 + smoothMid * 8 + glowImpulse * 12).toFixed(1);
-            const pillGlowB = (10 + smoothLoudness * 3 + smoothHigh * 12 + highImpulse * 9 + glowImpulse * 18).toFixed(1);
-            wrapEl.style.setProperty("--pill-glow-a", pillGlowA + "px");
-            wrapEl.style.setProperty("--pill-glow-b", pillGlowB + "px");
-          }
-        }
-      }
-
-      requestAnimationFrame(tickLogo);
-    })();
-
-    (() => {
-      const TRACK_FILES = [
-        "yessir - toastyy (instrumental).mp3",
-        "depleted - toastyy (instrumetal).mp3",
-        "so fried - toastyy.mp3",
-        "keoshi warrior - fettinyl x tez (p.toastyy).mp3",
-        "wockyocky - fettinyl (p.toastyy).mp3",
-        "chop - toastyy (instrumetnal).mp3",
-        "extraterrestrial - toastyy (instrumetal).mp3",
-        "keef 2016 - toastyy (instrumental).mp3",
-        "make it work - toastyy x chronic b (instrumental).mp3",
-        "save her - fettinyl (p. toastyy).mp3",
-        "superman - toastyy.mp3",
-        "my kitchen - fettinyl x toastyy.mp3",
-        "highlight reel - toastyy x LC.mp3",
-        "too lame - toastyy.mp3",
-        "drugrich - otis (p. toastyy).mp3",
-        "PHANTOM - TAGGR (instrumental).mp3",
-        "space feds on me - toastyy (instrumental).mp3"
-      ];
-      const VOL_KEY = "toastyy_music_vol_v1";
-
-      function shuffleArray(arr) {
-        const copy = arr.slice();
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      }
-
-      const playlist = shuffleArray(TRACK_FILES);
-
-      const audio = document.getElementById("toast-audio");
-      toastAudioMeter.audioEl = audio;
-
-      const playBtn = document.getElementById("toast-play-toggle");
-      const prevBtn = document.getElementById("toast-prev-btn");
-      const nextBtn = document.getElementById("toast-next-btn");
-      const xyBtn = document.getElementById("toast-xy-btn");
-      const fxBtn = document.getElementById("toast-fx-btn");
-      const listBtn = document.getElementById("toast-list-btn");
-      const xyDrawer = document.getElementById("toast-xy-drawer");
-      const fxDrawer = document.getElementById("toast-fx-drawer");
-      const listDrawer = document.getElementById("toast-music-drawer");
-      const listEl = document.getElementById("toast-track-list");
-      const nowPlayingBox = document.getElementById("toast-now-playing-box");
-      const nowPlaying = document.getElementById("toast-now-playing");
-      const timeReadout = document.getElementById("toast-time-readout");
-      const seek = document.getElementById("toast-seek");
-      const volSlider = document.getElementById("toast-volume");
-
-      const xyPad = document.getElementById("xy-pad");
-      const xyPuck = document.getElementById("xy-puck");
-      const xyResetBtn = document.getElementById("xy-reset-btn");
-      const xySpeedReadout = document.getElementById("xy-speed-readout");
-      const xyToneReadout = document.getElementById("xy-tone-readout");
-
-      let current = 0;
-      let xyNormX = 0;
-      let xyNormY = 0;
-      let draggingXY = false;
-      let xyRect = null;
-      let lastAppliedRate = 1;
-      let lastRateApplyMs = 0;
-      let pendingRateTimer = 0;
-      const lcdScreenEl = document.querySelector(".ipod-lcd-screen");
-
-      function computeTargetRate(nx) {
-        const mob = toastAudioMeter.isMobile();
-        const spanDown = mob ? 0.25 : 0.35;
-        const rate = nx < 0 ? 1 + nx * spanDown : 1 + nx * 0.35;
-        return Math.max(mob ? 0.75 : 0.65, Math.min(1.35, Number(rate.toFixed(2))));
-      }
-
-      function applyAudioPlaybackRate(rate, mob) {
-        // On desktop, preservesPitch=false gives tape/vinyl pitch shift across 0.65x..1.35x.
-        // On mobile/iOS WebKit, playbackRate < 1.0 with preservesPitch=false through a
-        // MediaElementAudioSourceNode triggers CoreAudio ring-buffer glitching; keeping
-        // preservesPitch=true below 1.0x uses AVFoundation's clean time-stretch while keeping
-        // pitched speedup at >= 1.0x.
-        const preserve = Boolean(mob && rate < 1.0);
-        try {
-          if ("preservesPitch" in audio) audio.preservesPitch = preserve;
-          if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = preserve;
-          if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = preserve;
-          audio.playbackRate = rate;
-        } catch (_) {}
-      }
-
-      function commitPlaybackRate(rate, immediate = false) {
-        const mob = toastAudioMeter.isMobile();
-        const clamped = Math.max(mob ? 0.75 : 0.65, Math.min(1.35, Number(rate.toFixed(2))));
-        if (pendingRateTimer) {
-          clearTimeout(pendingRateTimer);
-          pendingRateTimer = 0;
-        }
-        // On mobile, never spam audio.playbackRate mid-drag (forces AVPlayer flushes on iOS);
-        // apply cleanly once on release / tap / reset / play.
-        if (mob && !immediate) return;
-        if (!immediate && Math.abs(clamped - lastAppliedRate) < 0.02) return;
-        const minGap = 30;
-        const now = performance.now();
-        if (immediate || now - lastRateApplyMs >= minGap) {
-          lastRateApplyMs = now;
-          lastAppliedRate = clamped;
-          applyAudioPlaybackRate(clamped, mob);
-        } else {
-          pendingRateTimer = setTimeout(() => {
-            pendingRateTimer = 0;
-            lastRateApplyMs = performance.now();
-            lastAppliedRate = clamped;
-            applyAudioPlaybackRate(clamped, mob);
-          }, minGap - (now - lastRateApplyMs));
-        }
-      }
-
-      function applyXYPad(nx, ny, { immediate = false } = {}) {
-        xyNormX = Math.max(-1, Math.min(1, nx));
-        xyNormY = Math.max(-1, Math.min(1, ny));
-
-        const pctX = (xyNormX * 0.5 + 0.5) * 100;
-        const pctY = (-xyNormY * 0.5 + 0.5) * 100;
-        if (xyPuck) {
-          xyPuck.style.left = `${pctX}%`;
-          xyPuck.style.top = `${pctY}%`;
-        }
-
-        const rate = computeTargetRate(xyNormX);
-        commitPlaybackRate(rate, immediate);
-
-        const tonePct = Math.round(xyNormY * 100);
-        if (lcdScreenEl && (!draggingXY || !toastAudioMeter.isMobile())) {
-          const brightness = (1 + xyNormY * 0.1).toFixed(2);
-          const contrast = (1 + Math.abs(xyNormY) * 0.06).toFixed(2);
-          lcdScreenEl.style.filter = `brightness(${brightness}) contrast(${contrast})`;
-        }
-
-        if (xySpeedReadout) xySpeedReadout.textContent = `SPD ${rate.toFixed(2)}x`;
-        if (xyToneReadout) xyToneReadout.textContent = `TONE ${tonePct >= 0 ? "+" : ""}${tonePct}%`;
-      }
-
-      function updateXYFromClient(clientX, clientY) {
-        if (!xyPad) return;
-        const rect = xyRect || xyPad.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const relX = (clientX - rect.left) / rect.width;
-        const relY = (clientY - rect.top) / rect.height;
-        applyXYPad(relX * 2 - 1, 1 - relY * 2);
-      }
-
-      function endXYDrag(e) {
-        if (!draggingXY) return;
-        draggingXY = false;
-        xyRect = null;
-        if (e && xyPad && typeof xyPad.releasePointerCapture === "function") {
-          try { xyPad.releasePointerCapture(e.pointerId); } catch (_) {}
-        }
-        applyXYPad(xyNormX, xyNormY, { immediate: true });
-      }
-
-      if (xyPad) {
-        xyPad.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          draggingXY = true;
-          xyRect = xyPad.getBoundingClientRect();
-          try { xyPad.setPointerCapture(e.pointerId); } catch (_) {}
-          updateXYFromClient(e.clientX, e.clientY);
-        });
-        xyPad.addEventListener("pointermove", (e) => {
-          if (!draggingXY) return;
-          e.preventDefault();
-          updateXYFromClient(e.clientX, e.clientY);
-        });
-        xyPad.addEventListener("pointerup", endXYDrag);
-        xyPad.addEventListener("pointercancel", endXYDrag);
-        xyPad.addEventListener("lostpointercapture", endXYDrag);
-        xyPad.addEventListener("dblclick", () => applyXYPad(0, 0, { immediate: true }));
-      }
-
-      if (xyResetBtn) {
-        xyResetBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          applyXYPad(0, 0, { immediate: true });
-        });
-      }
-
-      applyXYPad(0, 0, { immediate: true });
-
-      // 5-Knob FX Controller inside slide-out FX drawer
-      const knobState = {
-        hpf: 0,
-        lpf: 1,
-        reverb: 0,
-        bass: 0,
-        bitcrush: 0
-      };
-
-      const knobConfigs = [
-        {
-          id: "hpf",
-          el: document.getElementById("knob-hpf"),
-          valEl: document.getElementById("val-hpf"),
-          format: (v) => {
-            const hz = Math.round(20 * Math.pow(2500 / 20, v));
-            return hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`;
-          }
-        },
-        {
-          id: "lpf",
-          el: document.getElementById("knob-lpf"),
-          valEl: document.getElementById("val-lpf"),
-          format: (v) => {
-            const hz = Math.round(200 * Math.pow(20000 / 200, v));
-            return hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`;
-          }
-        },
-        {
-          id: "reverb",
-          el: document.getElementById("knob-reverb"),
-          valEl: document.getElementById("val-reverb"),
-          format: (v) => `${Math.round(v * 100)}%`
-        },
-        {
-          id: "bass",
-          el: document.getElementById("knob-bass"),
-          valEl: document.getElementById("val-bass"),
-          format: (v) => `+${(v * 14).toFixed(1)}dB`
-        },
-        {
-          id: "bitcrush",
-          el: document.getElementById("knob-bitcrush"),
-          valEl: document.getElementById("val-bitcrush"),
-          format: (v) => `${Math.round(v * 100)}%`
-        }
-      ];
-
-      function setKnobValue(cfg, norm, userInitiated = false) {
-        const clamped = Math.max(0, Math.min(1, norm));
-        knobState[cfg.id] = clamped;
-        const deg = -135 + clamped * 270;
-        if (cfg.el) {
-          cfg.el.style.setProperty("--angle", `${deg.toFixed(1)}deg`);
-          cfg.el.setAttribute("aria-valuenow", String(Math.round(clamped * 100)));
-        }
-        if (cfg.valEl) {
-          cfg.valEl.textContent = cfg.format(clamped);
-        }
-        toastAudioMeter.setFxParam(cfg.id, clamped, userInitiated);
-      }
-
-      function resetAllKnobs(userInitiated = false) {
-        setKnobValue(knobConfigs[0], 0, userInitiated);
-        setKnobValue(knobConfigs[1], 1, userInitiated);
-        setKnobValue(knobConfigs[2], 0, userInitiated);
-        setKnobValue(knobConfigs[3], 0, userInitiated);
-        setKnobValue(knobConfigs[4], 0, userInitiated);
-      }
-
-      knobConfigs.forEach((cfg) => {
-        if (!cfg.el) return;
-        let dragStartY = 0;
-        let dragStartVal = 0;
-
-        cfg.el.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dragStartY = e.clientY;
-          dragStartVal = knobState[cfg.id];
-          cfg.el.classList.add("is-dragging");
-          cfg.el.setPointerCapture(e.pointerId);
-        });
-
-        cfg.el.addEventListener("pointermove", (e) => {
-          if (!cfg.el.classList.contains("is-dragging")) return;
-          const deltaNorm = (dragStartY - e.clientY) / 85;
-          setKnobValue(cfg, dragStartVal + deltaNorm, true);
-        });
-
-        const endKnobDrag = () => cfg.el.classList.remove("is-dragging");
-        cfg.el.addEventListener("pointerup", endKnobDrag);
-        cfg.el.addEventListener("pointercancel", endKnobDrag);
-        cfg.el.addEventListener("dblclick", (e) => {
-          e.stopPropagation();
-          setKnobValue(cfg, cfg.id === "lpf" ? 1 : 0, true);
-        });
-        cfg.el.addEventListener("keydown", (e) => {
-          const step = 0.05;
-          if (e.key === "ArrowUp" || e.key === "ArrowRight") {
-            e.preventDefault();
-            setKnobValue(cfg, knobState[cfg.id] + step, true);
-          } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
-            e.preventDefault();
-            setKnobValue(cfg, knobState[cfg.id] - step, true);
-          }
-        });
-      });
-
-      const fxResetBtn = document.getElementById("fx-reset-btn");
-      if (fxResetBtn) {
-        fxResetBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          resetAllKnobs(true);
-        });
-      }
-
-      resetAllKnobs(false);
-
-      function setDrawer(target) {
-        const showXy = target === "xy" && xyDrawer && !xyDrawer.classList.contains("open");
-        const showFx = target === "fx" && fxDrawer && !fxDrawer.classList.contains("open");
-        const showList = target === "list" && listDrawer && !listDrawer.classList.contains("open");
-
-        if (xyDrawer) xyDrawer.classList.toggle("open", showXy);
-        if (fxDrawer) fxDrawer.classList.toggle("open", showFx);
-        if (listDrawer) listDrawer.classList.toggle("open", showList);
-
-        if (xyBtn) xyBtn.setAttribute("aria-expanded", String(showXy));
-        if (fxBtn) fxBtn.setAttribute("aria-expanded", String(showFx));
-        if (listBtn) listBtn.setAttribute("aria-expanded", String(showList));
-
-        if (showList) renderList();
-        else clearHoveredMarquee();
-      }
-
-      if (xyBtn) {
-        xyBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setDrawer("xy");
-        });
-      }
-
-      if (fxBtn) {
-        fxBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setDrawer("fx");
-        });
-      }
-
-      let pillScrollOffset = 0;
-      let pillPauseTicks = 0;
-      let pillShouldScroll = false;
-
-      let hoveredRow = null;
-      let hoveredInner = null;
-      let rowScrollOffset = 0;
-      let rowPauseTicks = 0;
-      let rowShouldScroll = false;
-
-      function updatePillMarquee() {
-        nowPlaying.style.transform = "translate3d(0px, 0, 0)";
-        pillScrollOffset = 0;
-        pillPauseTicks = 8;
-        pillShouldScroll = nowPlaying.scrollWidth > nowPlayingBox.clientWidth + 1;
-      }
-
-      function clearHoveredMarquee() {
-        if (hoveredInner) {
-          hoveredInner.style.transform = "translate3d(0px, 0, 0)";
-        }
-        hoveredRow = null;
-        hoveredInner = null;
-        rowScrollOffset = 0;
-        rowPauseTicks = 0;
-        rowShouldScroll = false;
-      }
-
-      function startHoveredMarquee(rowEl, innerEl) {
-        clearHoveredMarquee();
-        hoveredRow = rowEl;
-        hoveredInner = innerEl;
-        rowScrollOffset = 0;
-        rowPauseTicks = 6;
-        requestAnimationFrame(() => {
-          if (!hoveredRow || hoveredRow !== rowEl || !hoveredInner) return;
-          const innerWidth = hoveredInner.scrollWidth;
-          const availWidth = hoveredRow.clientWidth - 14;
-          rowShouldScroll = innerWidth > availWidth + 1;
-        });
-      }
-
-      // 8 FPS (125ms) marquee scrolling for overflowing titles
-      setInterval(() => {
-        if (pillShouldScroll) {
-          if (pillPauseTicks > 0) {
-            pillPauseTicks--;
-          } else {
-            const maxTravel = nowPlaying.scrollWidth - nowPlayingBox.clientWidth;
-            if (maxTravel <= 0) {
-              pillShouldScroll = false;
-            } else {
-              pillScrollOffset += 4;
-              if (pillScrollOffset >= maxTravel + 14) {
-                pillScrollOffset = 0;
-                pillPauseTicks = 10;
-              }
-              nowPlaying.style.transform = `translate3d(${-pillScrollOffset}px, 0, 0)`;
-            }
-          }
-        }
-
-        if (rowShouldScroll && hoveredRow && hoveredInner && hoveredRow.isConnected) {
-          if (rowPauseTicks > 0) {
-            rowPauseTicks--;
-          } else {
-            const availWidth = hoveredRow.clientWidth - 14;
-            const maxRowTravel = hoveredInner.scrollWidth - availWidth;
-            if (maxRowTravel <= 0) {
-              rowShouldScroll = false;
-            } else {
-              rowScrollOffset += 4;
-              if (rowScrollOffset >= maxRowTravel + 14) {
-                rowScrollOffset = 0;
-                rowPauseTicks = 8;
-              }
-              hoveredInner.style.transform = `translate3d(${-rowScrollOffset}px, 0, 0)`;
-            }
-          }
-        }
-      }, 125);
-
-      window.addEventListener("resize", () => {
-        updatePillMarquee();
-        if (hoveredRow && hoveredInner) {
-          startHoveredMarquee(hoveredRow, hoveredInner);
-        }
-      });
-
-      function setVolume(pct, instant = false) {
-        const clamped = Math.max(0, Math.min(100, Number(pct)));
-        toastAudioMeter.applyMasterGain(clamped / 100, instant);
-        volSlider.value = String(clamped);
-        volSlider.title = `Volume: ${Math.round(clamped)}%`;
-        try { localStorage.setItem(VOL_KEY, String(clamped)); } catch (e) {}
-      }
-
-      let savedVol = 75;
-      try {
-        const raw = localStorage.getItem(VOL_KEY);
-        if (raw !== null && !Number.isNaN(Number(raw))) savedVol = Number(raw);
-      } catch (e) {}
-      setVolume(savedVol, true);
-
-      volSlider.addEventListener("input", (e) => setVolume(e.target.value, false));
-
-      function fmtTime(sec) {
-        if (!Number.isFinite(sec) || sec < 0) return "0:00";
-        const m = Math.floor(sec / 60);
-        const s = Math.floor(sec % 60);
-        return `${m}:${String(s).padStart(2, "0")}`;
-      }
-
-      function renderList() {
-        clearHoveredMarquee();
-        const fragment = document.createDocumentFragment();
-        playlist.forEach((filename, i) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "toast-track-item" + (i === current ? " active" : "");
-          btn.title = filename;
-
-          const inner = document.createElement("span");
-          inner.className = "toast-track-item-inner";
-          inner.textContent = `${i + 1}. ${filename}`;
-          btn.appendChild(inner);
-
-          btn.addEventListener("mouseenter", () => startHoveredMarquee(btn, inner));
-          btn.addEventListener("focus", () => startHoveredMarquee(btn, inner));
-          btn.addEventListener("mouseleave", () => {
-            if (hoveredRow === btn) clearHoveredMarquee();
-          });
-          btn.addEventListener("blur", () => {
-            if (hoveredRow === btn) clearHoveredMarquee();
-          });
-
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            selectTrack(i, true);
-          });
-          fragment.appendChild(btn);
-        });
-        listEl.replaceChildren(fragment);
-      }
-
-      function playCurrent() {
-        toastAudioMeter.activate();
-        commitPlaybackRate(computeTargetRate(xyNormX), true);
-        audio.play().then(() => {
-          playBtn.textContent = "Pause";
-        }).catch(() => {
-          playBtn.textContent = "Play";
-        });
-      }
-
-      function selectTrack(index, autoplay) {
-        current = ((index % playlist.length) + playlist.length) % playlist.length;
-        const filename = playlist[current];
-        audio.src = encodeURI(`music/${filename}`);
-        nowPlaying.textContent = filename;
-        nowPlayingBox.title = filename;
-        requestAnimationFrame(updatePillMarquee);
-        seek.value = 0;
-        timeReadout.textContent = "0:00 / 0:00";
-        renderList();
-        if (autoplay) {
-          playCurrent();
-        }
-      }
-
-      playBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        draggingXY = false;
-        xyRect = null;
-        if (pendingRateTimer) {
-          clearTimeout(pendingRateTimer);
-          pendingRateTimer = 0;
-        }
-        if (!audio.src) selectTrack(current, false);
-        if (audio.paused) {
-          playCurrent();
-        } else {
-          audio.pause();
-          toastAudioMeter.deactivate();
-          playBtn.textContent = "Play";
-        }
-      });
-
-      audio.addEventListener("play", () => {
-        toastAudioMeter.activate();
-        commitPlaybackRate(computeTargetRate(xyNormX), true);
-        playBtn.textContent = "Pause";
-      });
-
-      audio.addEventListener("pause", () => {
-        toastAudioMeter.deactivate();
-        playBtn.textContent = "Play";
-      });
-
-      prevBtn.addEventListener("click", () => selectTrack(current - 1, !audio.paused));
-      nextBtn.addEventListener("click", () => selectTrack(current + 1, !audio.paused));
-
-      listBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        setDrawer("list");
-      });
-
-      audio.addEventListener("timeupdate", () => {
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
-        seek.value = (audio.currentTime / audio.duration) * 100;
-        timeReadout.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
-      });
-
-      seek.addEventListener("input", () => {
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
-        audio.currentTime = (Number(seek.value) / 100) * audio.duration;
-      });
-
-      audio.addEventListener("ended", () => selectTrack(current + 1, true));
-
-      selectTrack(0, false);
-    })();
   </script>
+  <script src="home-player.js"></script>
 </body>
 </html>

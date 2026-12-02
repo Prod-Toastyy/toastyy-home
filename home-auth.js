@@ -7,8 +7,34 @@
   const SUPABASE_URL = "https://eefwqgonvdcvtghnaacr.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlZndxZ29udmRjdnRnaG5hYWNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzMTkyNzAsImV4cCI6MjExMDg5NTI3MH0.xgaJykpiB8oeGUi1Gg1Bs_qaIn_zVurfm_Yr5ycjYps";
   const SUPABASE_JS_SRC = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
-  const AUTH_STORAGE_KEY = "toastyy_home_auth_v1";
+  const AUTH_STORAGE_KEY = "toastyy_auth_v1";
+  const LEGACY_AUTH_KEYS = [
+    "toastyy_home_auth_v1",
+    "petes_pretzels_cloud_auth_v1",
+    "sb-eefwqgonvdcvtghnaacr-auth-token"
+  ];
   const SYNC_CACHE_KEY = "toastyy_home_synced_themes_v1";
+
+  function migrateSharedAuthStorage() {
+    try {
+      const existing = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (existing && existing.length > 20) return;
+      for (const k of LEGACY_AUTH_KEYS) {
+        const v = localStorage.getItem(k);
+        if (v && v.length > 20) {
+          localStorage.setItem(AUTH_STORAGE_KEY, v);
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function clearAllAuthKeys() {
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      for (const k of LEGACY_AUTH_KEYS) localStorage.removeItem(k);
+    } catch (_) {}
+  }
 
   const FISHING_TOTAL_SPECIES = 25;
   const FISHING_TOTAL_ACHIEVEMENTS = 18;
@@ -120,6 +146,7 @@
   }
 
   function hasStoredAuthSession() {
+    migrateSharedAuthStorage();
     try {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
       return Boolean(raw && raw.length > 20);
@@ -251,6 +278,7 @@
             throw new Error("Login service unavailable.");
           }
 
+          migrateSharedAuthStorage();
           this.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
             auth: {
               persistSession: true,
@@ -375,10 +403,42 @@
       return data;
     },
 
+    async refreshFromSession() {
+      migrateSharedAuthStorage();
+      if (!hasStoredAuthSession()) {
+        if (this.user) {
+          this.user = null;
+          this.session = null;
+          this.inRecoveryMode = false;
+          this._clearUnlocks();
+          this._emit("signed_out");
+        }
+        return false;
+      }
+      if (!(await this.init())) return false;
+      try {
+        const { data } = await this.client.auth.getSession();
+        this.session = data && data.session ? data.session : null;
+        this.user = this.session && this.session.user ? this.session.user : null;
+        if (this.user) {
+          this._loadCachedUnlocks(this.user.id);
+          this._emit("signed_in");
+          await this.syncThemes();
+          return true;
+        }
+        this._clearUnlocks();
+        this._emit("signed_out");
+        return false;
+      } catch (_) {
+        return false;
+      }
+    },
+
     async signOut() {
       if (this.client) {
         try { await this.client.auth.signOut(); } catch (_) {}
       }
+      clearAllAuthKeys();
       this.user = null;
       this.session = null;
       this.inRecoveryMode = false;
