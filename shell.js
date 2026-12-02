@@ -101,6 +101,9 @@
       if (cw.FishingLeaderboard && typeof cw.FishingLeaderboard.flushOnExit === "function") {
         cw.FishingLeaderboard.flushOnExit();
       }
+      if (cw.PretzelsLeaderboard && typeof cw.PretzelsLeaderboard.flushOnExit === "function") {
+        cw.PretzelsLeaderboard.flushOnExit();
+      }
       if (cw.GameState && typeof cw.GameState.saveOnExit === "function") {
         cw.GameState.saveOnExit();
       }
