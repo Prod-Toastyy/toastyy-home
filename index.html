@@ -6,6 +6,7 @@
   <title>Toastyy — toastyy.art</title>
   <link rel="stylesheet" href="style.css">
   <script src="toastyy-fx.js"></script>
+  <script src="home-auth.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>🍞</text></svg>">
   <style>
     .wrap {
@@ -669,6 +670,194 @@
       text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
     }
 
+    /* Top-right Login / Account pill (stays below modals z:30) */
+    .home-auth-btn {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 86%, #ffffff 14%);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .home-auth-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-auth-btn.is-signed-in {
+      border-color: color-mix(in srgb, var(--accent) 65%, var(--border) 35%);
+      color: var(--accent);
+    }
+
+    .auth-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    .auth-privacy-note {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border) 58%);
+      background: color-mix(in srgb, var(--accent) 10%, var(--bg) 90%);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--fg);
+    }
+
+    .auth-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auth-view.is-active {
+      display: flex;
+    }
+
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+    }
+
+    .auth-field label {
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 78%, #000000 22%);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: var(--accent);
+    }
+
+    .auth-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .auth-btn {
+      flex: 1 1 110px;
+      min-height: 34px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 82%, #ffffff 18%);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .auth-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .auth-btn-primary {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 18%, var(--bg) 82%);
+    }
+
+    .auth-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .auth-link-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .auth-link-btn {
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      color: var(--fg);
+      opacity: 0.78;
+      font-family: inherit;
+      font-size: 11.5px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .auth-link-btn:hover {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .auth-feedback {
+      min-height: 16px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--accent);
+    }
+
+    .auth-feedback.is-error {
+      color: #ff7b7b;
+    }
+
+    .auth-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .auth-secret-banner {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #5dffb4;
+      background: linear-gradient(135deg, rgba(93, 255, 180, 0.16), rgba(255, 107, 240, 0.14));
+      color: #eafff6;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .auth-secret-banner.is-visible {
+      display: block;
+    }
+
     /* Theme picker + FX button layering (stays below Games dropdown z:15 and Info modal z:30) */
     .theme-picker {
       z-index: 10;
@@ -684,6 +873,14 @@
 
     /* Mobile layout fixes so controls and theme picker never smash together */
     @media (max-width: 640px) {
+      .home-auth-btn {
+        top: 10px;
+        right: 10px;
+        min-height: 30px;
+        padding: 5px 9px;
+        font-size: 10.5px;
+      }
+
       .wrap {
         min-height: auto;
         padding: 16px 12px 14px;
@@ -691,7 +888,7 @@
       }
 
       #toast-ascii-logo {
-        margin-top: clamp(28px, 6vh, 52px);
+        margin-top: clamp(42px, 7vh, 56px);
         font-size: clamp(5px, 1.55vw, 10px);
         line-height: 1.1;
         max-width: 100%;
@@ -791,6 +988,8 @@
 </head>
 <body>
   <div class="crt-overlay" aria-hidden="true"></div>
+
+  <button type="button" id="btn-open-auth" class="home-auth-btn" title="Sign in to sync unlocked game themes">&gt; LOGIN</button>
 
   <main class="wrap">
     <pre id="toast-ascii-logo" class="ascii-logo trippy-anim" aria-label="TOASTYY">
@@ -941,6 +1140,105 @@
     </div>
   </div>
 
+  <!-- Account / Cross-Game Theme Sync Modal -->
+  <div id="toast-auth-modal" class="toast-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="toast-modal-card">
+      <div class="toast-modal-head">
+        <span id="auth-modal-title">ACCOUNT — THEME SYNC</span>
+        <button type="button" id="btn-close-auth" class="toast-btn">Close</button>
+      </div>
+      <div class="toast-modal-body">
+        <div id="auth-view-guest" class="auth-view is-active">
+          <div class="auth-privacy-note">
+            Sign in with your Fly Fishing / Pete's Pretzels account to unlock earned themes here. <strong>We will never email you</strong> (only if you ask for a password reset). No personal info is collected.
+          </div>
+          <form id="auth-login-form" novalidate>
+            <div class="auth-field">
+              <label for="auth-email">Email</label>
+              <input id="auth-email" class="auth-input" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="auth-field" style="margin-top:8px;">
+              <label for="auth-password">Password</label>
+              <input id="auth-password" class="auth-input" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+            </div>
+            <div class="auth-link-row" style="margin-top:6px;">
+              <button type="button" id="btn-auth-show-forgot" class="auth-link-btn">Forgot password?</button>
+            </div>
+            <div class="auth-actions" style="margin-top:8px;">
+              <button type="submit" id="btn-auth-signin" class="auth-btn auth-btn-primary">Sign In</button>
+              <button type="button" id="btn-auth-signup" class="auth-btn">Create Account</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="auth-view-forgot" class="auth-view">
+          <div class="auth-privacy-note">
+            Enter the email on your account and we'll send a one-time password reset link. We never send marketing or any other emails.
+          </div>
+          <form id="auth-forgot-form" novalidate>
+            <div class="auth-field">
+              <label for="auth-forgot-email">Account Email</label>
+              <input id="auth-forgot-email" class="auth-input" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="auth-actions" style="margin-top:10px;">
+              <button type="submit" id="btn-auth-send-reset" class="auth-btn auth-btn-primary">Send Reset Link</button>
+              <button type="button" id="btn-auth-back-login" class="auth-btn">Back</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="auth-view-recovery" class="auth-view">
+          <div class="auth-privacy-note">
+            Reset link verified — choose a new password for your Toastyy account.
+          </div>
+          <form id="auth-recovery-form" novalidate>
+            <div class="auth-field">
+              <label for="auth-new-password">New Password</label>
+              <input id="auth-new-password" class="auth-input" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+            </div>
+            <div class="auth-field" style="margin-top:8px;">
+              <label for="auth-confirm-password">Confirm Password</label>
+              <input id="auth-confirm-password" class="auth-input" type="password" autocomplete="new-password" placeholder="Re-enter password" required>
+            </div>
+            <div class="auth-actions" style="margin-top:10px;">
+              <button type="submit" id="btn-auth-save-password" class="auth-btn auth-btn-primary">Save New Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="auth-view-account" class="auth-view">
+          <div class="info-row">
+            <span class="info-label">Signed In</span>
+            <span id="auth-account-email">—</span>
+          </div>
+          <div class="auth-stats">
+            <div class="info-row">
+              <span class="info-label">Toastyy Classics</span>
+              <span>10 / 10</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Fly Fishing Themes</span>
+              <span id="auth-stat-fishing">0 / 8</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Pete's Pretzels Themes</span>
+              <span id="auth-stat-pretzels">0 / 9</span>
+            </div>
+          </div>
+          <div id="auth-secret-banner" class="auth-secret-banner">
+            ✦ Secret Unlocked: Northern Lights is now in your Themes list!
+          </div>
+          <div class="auth-actions">
+            <button type="button" id="btn-auth-sync" class="auth-btn auth-btn-primary">Sync Themes</button>
+            <button type="button" id="btn-auth-signout" class="auth-btn">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="auth-feedback" class="auth-feedback" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="theme-picker">
     <div class="theme-picker-head">
       <label for="theme-select" class="theme-picker-label">
@@ -1004,41 +1302,83 @@
         window.ToastyyFX.setFx(initialFx, { persist: false });
       }
 
-      // TEMP unlock hook until login exists: visit /?unlock=northern-lights once
-      try {
-        if (window.ToastyyFX && new URLSearchParams(location.search).get("unlock") === "northern-lights") {
-          window.ToastyyFX.unlockTheme("northern-lights");
-        }
-      } catch (_) {}
-
-      const themes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
+      const allThemes = (window.ToastyyFX && Array.isArray(window.ToastyyFX.THEMES)
         ? window.ToastyyFX.THEMES
-        : []).filter((t) => Boolean(t.bg) && (!t.secret || window.ToastyyFX.isUnlocked(t.id)));
+        : []).filter((t) => Boolean(t.bg));
+
+      function isHomeThemeUnlocked(themeObj) {
+        if (!themeObj) return false;
+        if (CLASSIC_IDS.has(themeObj.id)) return true;
+        if (themeObj.secret) {
+          return Boolean(
+            window.HomeAuth &&
+            window.HomeAuth.secretUnlocked &&
+            window.ToastyyFX &&
+            window.ToastyyFX.isUnlocked(themeObj.id)
+          );
+        }
+        if (FISHING_IDS.has(themeObj.id) || PRETZELS_IDS.has(themeObj.id)) {
+          return Boolean(window.HomeAuth && window.HomeAuth.isGameThemeUnlocked(themeObj.id));
+        }
+        return false;
+      }
+
+      function getPreferredRawTheme() {
+        let raw = window.ToastyyFX ? window.ToastyyFX.getTheme() : "amber";
+        try {
+          const legacySaved = localStorage.getItem(STORAGE_KEY);
+          if (legacySaved && (!document.cookie.includes("toastyy_theme=") || raw === "amber")) {
+            raw = legacySaved;
+          }
+        } catch (_) {}
+        return LEGACY_HOME_THEME_MAP[raw] || raw || "amber";
+      }
 
       function normalizeThemeId(raw) {
         if (!raw) return "amber";
         const mapped = LEGACY_HOME_THEME_MAP[raw] || raw;
-        return themes.some((t) => t.id === mapped) ? mapped : "amber";
+        const found = allThemes.find((t) => t.id === mapped);
+        return found && isHomeThemeUnlocked(found) ? found.id : "amber";
       }
 
       function populateThemeSelect() {
-        if (!select || !themes.length) return;
+        if (!select || !allThemes.length) return;
+        const signedIn = Boolean(window.HomeAuth && window.HomeAuth.user);
         select.innerHTML = "";
         const groups = [
-          { label: "Toastyy Classics", filter: (t) => CLASSIC_IDS.has(t.id) },
-          { label: "Fly Fishing Themes", filter: (t) => FISHING_IDS.has(t.id) },
-          { label: "Pete's Pretzels Themes", filter: (t) => PRETZELS_IDS.has(t.id) },
-          { label: "\u2726 Secret", filter: (t) => t.secret }
+          { label: "Toastyy Classics", filter: (t) => CLASSIC_IDS.has(t.id), secretOnly: false },
+          {
+            label: signedIn ? "Fly Fishing Themes" : "Fly Fishing Themes (Sign in to sync)",
+            filter: (t) => FISHING_IDS.has(t.id),
+            secretOnly: false
+          },
+          {
+            label: signedIn ? "Pete's Pretzels Themes" : "Pete's Pretzels Themes (Sign in to sync)",
+            filter: (t) => PRETZELS_IDS.has(t.id),
+            secretOnly: false
+          },
+          { label: "\u2726 Secret", filter: (t) => Boolean(t.secret), secretOnly: true }
         ];
         for (const grp of groups) {
-          const items = themes.filter(grp.filter);
+          const items = allThemes.filter((t) => {
+            if (!grp.filter(t)) return false;
+            if (grp.secretOnly && !isHomeThemeUnlocked(t)) return false;
+            return true;
+          });
           if (!items.length) continue;
           const og = document.createElement("optgroup");
           og.label = grp.label;
           for (const t of items) {
+            const unlocked = isHomeThemeUnlocked(t);
             const opt = document.createElement("option");
             opt.value = t.id;
-            opt.textContent = t.note ? `${t.name} (${t.note})` : t.name;
+            opt.disabled = !unlocked;
+            if (unlocked) {
+              opt.textContent = t.note ? `${t.name} (${t.note})` : t.name;
+            } else {
+              const req = window.HomeAuth ? window.HomeAuth.getLockLabel(t.id) : "Earn in-game";
+              opt.textContent = `\uD83D\uDD12 ${t.name} \u2014 ${req}`;
+            }
             og.appendChild(opt);
           }
           select.appendChild(og);
@@ -1046,7 +1386,7 @@
       }
 
       function syncHomeVars(themeId) {
-        const t = themes.find((x) => x.id === themeId) || themes[0];
+        const t = allThemes.find((x) => x.id === themeId) || allThemes[0];
         if (!t) return;
         const root = document.documentElement.style;
         root.setProperty("--bg", t.bg);
@@ -1070,6 +1410,13 @@
         }
       }
 
+      function refreshThemesForAuth() {
+        const desired = getPreferredRawTheme();
+        populateThemeSelect();
+        applyHomeTheme(desired, false);
+        syncFxButton();
+      }
+
       function syncFxButton() {
         if (!fxBtn || !window.ToastyyFX) return;
         const mode = (document.documentElement.dataset.fx || "full");
@@ -1077,18 +1424,7 @@
         syncHomeVars(select ? select.value : window.ToastyyFX.getTheme());
       }
 
-      populateThemeSelect();
-
-      let initial = window.ToastyyFX ? window.ToastyyFX.getTheme() : "amber";
-      try {
-        const legacySaved = localStorage.getItem(STORAGE_KEY);
-        if (!document.cookie.includes("toastyy_theme=") && legacySaved) {
-          initial = normalizeThemeId(legacySaved);
-        }
-      } catch (_) {}
-
-      applyHomeTheme(initial, false);
-      syncFxButton();
+      refreshThemesForAuth();
 
       if (select) {
         select.addEventListener("change", (e) => applyHomeTheme(e.target.value, true));
@@ -1103,6 +1439,261 @@
         });
       }
       window.addEventListener("toastyy-fx-change", syncFxButton);
+
+      // ---------- Top-Right Login / Account Sync Modal ----------
+      const authBtn = document.getElementById("btn-open-auth");
+      const authModal = document.getElementById("toast-auth-modal");
+      const authCloseBtn = document.getElementById("btn-close-auth");
+      const authFeedback = document.getElementById("auth-feedback");
+      const viewGuest = document.getElementById("auth-view-guest");
+      const viewForgot = document.getElementById("auth-view-forgot");
+      const viewRecovery = document.getElementById("auth-view-recovery");
+      const viewAccount = document.getElementById("auth-view-account");
+      const emailInput = document.getElementById("auth-email");
+      const passInput = document.getElementById("auth-password");
+      const forgotEmailInput = document.getElementById("auth-forgot-email");
+      const newPassInput = document.getElementById("auth-new-password");
+      const confirmPassInput = document.getElementById("auth-confirm-password");
+      const accountEmailEl = document.getElementById("auth-account-email");
+      const statFishEl = document.getElementById("auth-stat-fishing");
+      const statPretzEl = document.getElementById("auth-stat-pretzels");
+      const secretBannerEl = document.getElementById("auth-secret-banner");
+
+      let activeAuthView = "guest";
+
+      function setAuthFeedback(msg, isError = false) {
+        if (!authFeedback) return;
+        authFeedback.textContent = msg || "";
+        authFeedback.classList.toggle("is-error", Boolean(isError));
+      }
+
+      function setAuthView(name) {
+        activeAuthView = name;
+        const map = { guest: viewGuest, forgot: viewForgot, recovery: viewRecovery, account: viewAccount };
+        for (const [k, el] of Object.entries(map)) {
+          if (el) el.classList.toggle("is-active", k === name);
+        }
+      }
+
+      function renderAuthUI(reason) {
+        const auth = window.HomeAuth;
+        if (!auth) return;
+        const user = auth.user;
+
+        if (authBtn) {
+          if (user) {
+            const handle = (user.email || "account").split("@")[0].slice(0, 12);
+            const totalUnlocked = 10 + auth.fishingUnlocked.size + auth.pretzelsUnlocked.size + (auth.secretUnlocked ? 1 : 0);
+            const totalVisible = auth.secretUnlocked ? 28 : 27;
+            authBtn.classList.add("is-signed-in");
+            const dot = document.createElement("span");
+            dot.className = "auth-dot";
+            dot.setAttribute("aria-hidden", "true");
+            const label = document.createElement("span");
+            label.textContent = `${handle} (${totalUnlocked}/${totalVisible})`;
+            authBtn.replaceChildren(dot, label);
+            authBtn.title = `Signed in as ${user.email} — click to sync themes or sign out`;
+          } else {
+            authBtn.classList.remove("is-signed-in");
+            authBtn.textContent = "> LOGIN";
+            authBtn.title = "Sign in to sync unlocked game themes";
+          }
+        }
+
+        if (accountEmailEl) accountEmailEl.textContent = user ? (user.email || "Account") : "—";
+        if (statFishEl) statFishEl.textContent = `${auth.fishingUnlocked.size} / ${auth.ALL_FISHING_IDS.length}`;
+        if (statPretzEl) statPretzEl.textContent = `${auth.pretzelsUnlocked.size} / ${auth.ALL_PRETZELS_IDS.length}`;
+        if (secretBannerEl) secretBannerEl.classList.toggle("is-visible", Boolean(auth.secretUnlocked));
+
+        if (auth.inRecoveryMode) {
+          setAuthView("recovery");
+          if (reason === "recovery" && authModal) {
+            setAuthFeedback("");
+            authModal.classList.add("open");
+          }
+        } else if (user) {
+          setAuthView("account");
+        } else if (activeAuthView === "account" || activeAuthView === "recovery") {
+          setAuthView("guest");
+        }
+
+        if (reason === "secret_unlocked") {
+          setAuthFeedback("All game themes earned — Secret Northern Lights theme unlocked!");
+        }
+      }
+
+      function openAuthModal() {
+        if (!authModal) return;
+        setAuthFeedback("");
+        if (window.HomeAuth) {
+          window.HomeAuth.init();
+          if (window.HomeAuth.inRecoveryMode) setAuthView("recovery");
+          else if (window.HomeAuth.user) setAuthView("account");
+          else setAuthView("guest");
+          renderAuthUI("open");
+        }
+        authModal.classList.add("open");
+      }
+
+      function closeAuthModal() {
+        if (authModal) authModal.classList.remove("open");
+      }
+
+      if (authBtn) authBtn.addEventListener("click", openAuthModal);
+      if (authCloseBtn) authCloseBtn.addEventListener("click", closeAuthModal);
+      if (authModal) {
+        authModal.addEventListener("click", (e) => {
+          if (e.target === authModal) closeAuthModal();
+        });
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && authModal && authModal.classList.contains("open")) {
+          closeAuthModal();
+        }
+      });
+
+      document.getElementById("btn-auth-show-forgot")?.addEventListener("click", () => {
+        setAuthFeedback("");
+        if (forgotEmailInput && emailInput && emailInput.value.trim()) {
+          forgotEmailInput.value = emailInput.value.trim();
+        }
+        setAuthView("forgot");
+      });
+
+      document.getElementById("btn-auth-back-login")?.addEventListener("click", () => {
+        setAuthFeedback("");
+        setAuthView("guest");
+      });
+
+      document.getElementById("auth-login-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = emailInput ? emailInput.value.trim() : "";
+        const pass = passInput ? passInput.value : "";
+        if (!email || !pass) {
+          setAuthFeedback("Enter your email and password.", true);
+          return;
+        }
+        const btn = document.getElementById("btn-auth-signin");
+        if (btn) btn.disabled = true;
+        setAuthFeedback("Signing in & syncing themes...");
+        try {
+          await window.HomeAuth.signIn(email, pass);
+          if (passInput) passInput.value = "";
+          setAuthFeedback("Signed in! Your earned game themes are synced.");
+        } catch (err) {
+          setAuthFeedback(err && err.message ? err.message : "Sign in failed.", true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById("btn-auth-signup")?.addEventListener("click", async () => {
+        const email = emailInput ? emailInput.value.trim() : "";
+        const pass = passInput ? passInput.value : "";
+        if (!email || pass.length < 6) {
+          setAuthFeedback("Enter an email and a password of at least 6 characters.", true);
+          return;
+        }
+        const btn = document.getElementById("btn-auth-signup");
+        if (btn) btn.disabled = true;
+        setAuthFeedback("Creating account...");
+        try {
+          const res = await window.HomeAuth.signUp(email, pass);
+          if (passInput) passInput.value = "";
+          if (res && res.session) {
+            setAuthFeedback("Account created & signed in! Use this same login in Fly Fishing and Pete's Pretzels.");
+          } else {
+            setAuthFeedback("Account created! Check your email if confirmation is enabled, then sign in.");
+          }
+        } catch (err) {
+          setAuthFeedback(err && err.message ? err.message : "Could not create account.", true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById("auth-forgot-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = forgotEmailInput ? forgotEmailInput.value.trim() : "";
+        if (!email) {
+          setAuthFeedback("Enter your account email first.", true);
+          return;
+        }
+        const btn = document.getElementById("btn-auth-send-reset");
+        if (btn) btn.disabled = true;
+        setAuthFeedback("Sending password reset link...");
+        try {
+          await window.HomeAuth.sendPasswordReset(email);
+          setAuthFeedback("Reset link sent! Check your inbox and open the link to set a new password.");
+        } catch (err) {
+          setAuthFeedback(err && err.message ? err.message : "Could not send reset link.", true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById("auth-recovery-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pw1 = newPassInput ? newPassInput.value : "";
+        const pw2 = confirmPassInput ? confirmPassInput.value : "";
+        if (pw1.length < 6) {
+          setAuthFeedback("New password must be at least 6 characters.", true);
+          return;
+        }
+        if (pw1 !== pw2) {
+          setAuthFeedback("Passwords do not match.", true);
+          return;
+        }
+        const btn = document.getElementById("btn-auth-save-password");
+        if (btn) btn.disabled = true;
+        setAuthFeedback("Updating password...");
+        try {
+          await window.HomeAuth.updatePassword(pw1);
+          if (newPassInput) newPassInput.value = "";
+          if (confirmPassInput) confirmPassInput.value = "";
+          setAuthFeedback("Password updated! You are signed in.");
+        } catch (err) {
+          setAuthFeedback(err && err.message ? err.message : "Could not update password.", true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById("btn-auth-sync")?.addEventListener("click", async () => {
+        const btn = document.getElementById("btn-auth-sync");
+        if (btn) btn.disabled = true;
+        setAuthFeedback("Syncing Fly Fishing & Pete's Pretzels saves...");
+        try {
+          const res = await window.HomeAuth.syncThemes();
+          if (res && res.ok) {
+            setAuthFeedback(`Synced! ${res.fishingCount}/8 Fly Fishing & ${res.pretzelsCount}/9 Pete's Pretzels themes unlocked.`);
+          } else {
+            setAuthFeedback(window.HomeAuth.lastError || "Sync failed.", true);
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById("btn-auth-signout")?.addEventListener("click", async () => {
+        const btn = document.getElementById("btn-auth-signout");
+        if (btn) btn.disabled = true;
+        try {
+          await window.HomeAuth.signOut();
+          setAuthFeedback("Signed out. Game themes locked until you sign back in.");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      if (window.HomeAuth) {
+        window.HomeAuth.subscribe((_, reason) => {
+          refreshThemesForAuth();
+          renderAuthUI(reason);
+        });
+        window.HomeAuth.bootIfNeeded();
+        renderAuthUI("boot");
+      }
     })();
 
     const HOME_BITCRUSH_WORKLET_CODE = `
