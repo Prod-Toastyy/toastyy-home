@@ -21,6 +21,7 @@ body {
   color: var(--fg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -102,8 +103,8 @@ body {
 
 .theme-picker {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: max(16px, env(safe-area-inset-right, 16px));
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -171,6 +172,7 @@ html[data-fx="off"] .toastyy-crt {
 }
 
 .theme-picker select {
+  max-width: min(215px, calc(100vw - 32px));
   background: color-mix(in srgb, var(--bg) 88%, #ffffff 12%);
   color: var(--fg);
   border: 1px solid var(--border);
