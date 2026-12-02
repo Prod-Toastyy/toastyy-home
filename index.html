@@ -670,6 +670,104 @@
       text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
     }
 
+    /* Moving RGB Rainbow theme: full-spectrum wave ASCII logo + Pete's Pretzels-style rainbow MP3 player UI */
+    @keyframes home-rgb-wave {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    @keyframes home-rgb-border {
+      0%   { border-color: #ff5964; }
+      20%  { border-color: #ffd166; }
+      40%  { border-color: #06d6a0; }
+      60%  { border-color: #118ab2; }
+      80%  { border-color: #b565f2; }
+      100% { border-color: #ff5964; }
+    }
+
+    @keyframes home-rgb-player-glow {
+      0%   { border-color: #ff5964; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(255,89,100,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+      20%  { border-color: #ffd166; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(255,209,102,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+      40%  { border-color: #06d6a0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(6,214,160,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+      60%  { border-color: #118ab2; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(17,138,178,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+      80%  { border-color: #b565f2; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(181,101,242,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+      100% { border-color: #ff5964; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(255,89,100,0.42), 0 7px 18px rgba(0,0,0,0.62); }
+    }
+
+    @keyframes home-rgb-accent-text {
+      0%   { color: #ff5964; border-color: #ff5964; }
+      20%  { color: #ffd166; border-color: #ffd166; }
+      40%  { color: #06d6a0; border-color: #06d6a0; }
+      60%  { color: #38d6ff; border-color: #38d6ff; }
+      80%  { color: #c77dff; border-color: #c77dff; }
+      100% { color: #ff5964; border-color: #ff5964; }
+    }
+
+    body[data-ui-theme="rgb-rainbow"] #toast-ascii-logo {
+      background-image: linear-gradient(
+        90deg,
+        #ff3b5c 0%,
+        #ff9f1c 14%,
+        #ffe14d 28%,
+        #2ceaa3 43%,
+        #00d4ff 57%,
+        #7c6cff 72%,
+        #ff4df0 86%,
+        #ff3b5c 100%
+      );
+      background-size: 200% 100%;
+      background-position: 0% 50%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none !important;
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #toast-ascii-logo {
+      animation: home-rgb-wave 3.8s linear infinite !important;
+      filter: drop-shadow(0 0 10px rgba(181, 101, 242, 0.38));
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #toast-ascii-logo.is-audio-active {
+      animation: home-rgb-wave 2.6s linear infinite !important;
+      filter: drop-shadow(0 0 var(--fx-bloom, 8px) rgba(255, 110, 230, 0.55));
+    }
+
+    body[data-ui-theme="rgb-rainbow"] #toast-ascii-logo .ascii-glitch-spark {
+      color: #ffffff;
+      -webkit-text-fill-color: #ffffff;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #toast-music-wrap {
+      animation: home-rgb-player-glow 6s linear infinite;
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .ipod-lcd-screen,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .toast-slide-drawer,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .toast-modal-card,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .theme-picker select,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .home-auth-btn {
+      animation: home-rgb-border 6s linear infinite;
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] #toast-play-toggle,
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .home-fx-btn {
+      animation: home-rgb-accent-text 6s linear infinite;
+    }
+
+    html:not([data-fx="off"]) body[data-ui-theme="rgb-rainbow"] .theme-picker-label {
+      background-image: linear-gradient(90deg, #ff5964, #ffd166, #06d6a0, #38d6ff, #c77dff, #ff5964);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      animation: home-rgb-wave 4.5s linear infinite;
+    }
+
     /* Top-right Login / Account pill (stays below modals z:30) */
     .home-auth-btn {
       position: fixed;
@@ -1483,7 +1581,6 @@
 
         if (authBtn) {
           if (user) {
-            const handle = (user.email || "account").split("@")[0].slice(0, 12);
             const totalUnlocked = 10 + auth.fishingUnlocked.size + auth.pretzelsUnlocked.size + (auth.secretUnlocked ? 1 : 0);
             const totalVisible = auth.secretUnlocked ? 28 : 27;
             authBtn.classList.add("is-signed-in");
@@ -1491,9 +1588,9 @@
             dot.className = "auth-dot";
             dot.setAttribute("aria-hidden", "true");
             const label = document.createElement("span");
-            label.textContent = `${handle} (${totalUnlocked}/${totalVisible})`;
+            label.textContent = `Profile (${totalUnlocked}/${totalVisible})`;
             authBtn.replaceChildren(dot, label);
-            authBtn.title = `Signed in as ${user.email} — click to sync themes or sign out`;
+            authBtn.title = "Profile — click to sync themes or sign out";
           } else {
             authBtn.classList.remove("is-signed-in");
             authBtn.textContent = "> LOGIN";
