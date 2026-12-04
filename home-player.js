@@ -17,12 +17,17 @@
     return !document.documentElement.classList.contains("shell-mode-game");
   }
 
-  function isMobileHome() {
+  function computeIsMobileHome() {
     return Boolean(
       (window.ToastyyFX && typeof window.ToastyyFX.isMobile === "function" && window.ToastyyFX.isMobile()) ||
       window.innerWidth <= 768
     );
   }
+  let cachedIsMobileHome = computeIsMobileHome();
+  function isMobileHome() {
+    return cachedIsMobileHome;
+  }
+  let isDraggingHomeXY = false;
 
   function fmtTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "0:00";
@@ -55,8 +60,12 @@
     function renderEq(now) {
       requestAnimationFrame(renderEq);
       if (!isHomeVisible()) return;
+      if (isDraggingHomeXY && isMobileHome()) return;
       if (now - lastEqTime < 1000 / 8) return;
       lastEqTime = now;
+
+      const isPlayingNow = deck.isPlaying ? deck.isPlaying() : false;
+      if (!isPlayingNow && heights.every((v) => v <= 0.13)) return;
 
       const st = deck.getState ? deck.getState() : null;
       const playing = Boolean(st && st.playing);
@@ -196,6 +205,7 @@
         return;
       }
       const mobile = isMobileHome();
+      if (mobile && isDraggingHomeXY) return;
       if (mobile && now - lastLogoTick < 50) return;
       const dt = lastLogoTick ? Math.min(0.05, Math.max(0.008, (now - lastLogoTick) / 1000)) : 0.016;
       lastLogoTick = now;
@@ -382,21 +392,24 @@
       }
     ];
 
-    // 8 FPS marquee
+    // 8 FPS marquee (cached travel widths — zero layout reads during ticks)
     let pillScrollOffset = 0;
     let pillPauseTicks = 0;
     let pillShouldScroll = false;
+    let pillMaxTravel = 0;
     let hoveredRow = null;
     let hoveredInner = null;
     let rowScrollOffset = 0;
     let rowPauseTicks = 0;
     let rowShouldScroll = false;
+    let rowMaxTravel = 0;
 
     function updatePillMarquee() {
       nowPlaying.style.transform = "translate3d(0px, 0, 0)";
       pillScrollOffset = 0;
       pillPauseTicks = 8;
-      pillShouldScroll = nowPlaying.scrollWidth > nowPlayingBox.clientWidth + 1;
+      pillMaxTravel = Math.max(0, nowPlaying.scrollWidth - nowPlayingBox.clientWidth);
+      pillShouldScroll = pillMaxTravel > 1;
     }
 
     function clearHoveredMarquee() {
@@ -406,6 +419,7 @@
       rowScrollOffset = 0;
       rowPauseTicks = 0;
       rowShouldScroll = false;
+      rowMaxTravel = 0;
     }
 
     function startHoveredMarquee(rowEl, innerEl) {
@@ -418,54 +432,57 @@
         if (!hoveredRow || hoveredRow !== rowEl || !hoveredInner) return;
         const innerWidth = hoveredInner.scrollWidth;
         const availWidth = hoveredRow.clientWidth - 14;
-        rowShouldScroll = innerWidth > availWidth + 1;
+        rowMaxTravel = Math.max(0, innerWidth - availWidth);
+        rowShouldScroll = rowMaxTravel > 1;
       });
     }
 
     setInterval(() => {
       if (!isHomeVisible()) return;
+      if (isDraggingHomeXY && isMobileHome()) return;
       if (pillShouldScroll) {
         if (pillPauseTicks > 0) {
           pillPauseTicks--;
+        } else if (pillMaxTravel <= 0) {
+          pillShouldScroll = false;
         } else {
-          const maxTravel = nowPlaying.scrollWidth - nowPlayingBox.clientWidth;
-          if (maxTravel <= 0) {
-            pillShouldScroll = false;
-          } else {
-            pillScrollOffset += 4;
-            if (pillScrollOffset >= maxTravel + 14) {
-              pillScrollOffset = 0;
-              pillPauseTicks = 10;
-            }
-            nowPlaying.style.transform = `translate3d(${-pillScrollOffset}px, 0, 0)`;
+          pillScrollOffset += 4;
+          if (pillScrollOffset >= pillMaxTravel + 14) {
+            pillScrollOffset = 0;
+            pillPauseTicks = 10;
           }
+          nowPlaying.style.transform = `translate3d(${-pillScrollOffset}px, 0, 0)`;
         }
       }
       if (rowShouldScroll && hoveredRow && hoveredInner && hoveredRow.isConnected) {
         if (rowPauseTicks > 0) {
           rowPauseTicks--;
+        } else if (rowMaxTravel <= 0) {
+          rowShouldScroll = false;
         } else {
-          const availWidth = hoveredRow.clientWidth - 14;
-          const maxRowTravel = hoveredInner.scrollWidth - availWidth;
-          if (maxRowTravel <= 0) {
-            rowShouldScroll = false;
-          } else {
-            rowScrollOffset += 4;
-            if (rowScrollOffset >= maxRowTravel + 14) {
-              rowScrollOffset = 0;
-              rowPauseTicks = 8;
-            }
-            hoveredInner.style.transform = `translate3d(${-rowScrollOffset}px, 0, 0)`;
+          rowScrollOffset += 4;
+          if (rowScrollOffset >= rowMaxTravel + 14) {
+            rowScrollOffset = 0;
+            rowPauseTicks = 8;
           }
+          hoveredInner.style.transform = `translate3d(${-rowScrollOffset}px, 0, 0)`;
         }
       }
     }, 125);
 
-    window.addEventListener("resize", () => {
+    const handleHomeResize = () => {
+      cachedIsMobileHome = computeIsMobileHome();
+      invalidateXYMetrics();
       if (!isHomeVisible()) return;
       updatePillMarquee();
       if (hoveredRow && hoveredInner) startHoveredMarquee(hoveredRow, hoveredInner);
-    });
+      if (xyDrawer && xyDrawer.classList.contains("open")) {
+        const st = deck.getState ? deck.getState() : null;
+        if (st) renderHomeXY(st.xyNormX, st.xyNormY, st.rate, !draggingXY || !isMobileHome(), true);
+      }
+    };
+    window.addEventListener("resize", handleHomeResize);
+    window.addEventListener("orientationchange", handleHomeResize);
 
     function renderList() {
       const st = deck.getState ? deck.getState() : null;
@@ -503,11 +520,160 @@
     }
 
     let lastRenderedLabel = "";
-    function syncPocketUI(event) {
+    let lastTimeText = "";
+    let lastPuckTransform = "";
+    let lastSpeedText = "";
+    let lastToneText = "";
+    let lastLcdFilter = "";
+    const lastKnobAngle = {};
+    const lastKnobValText = {};
+
+    // XY Pad cached geometry & drag state
+    let draggingXY = false;
+    let xyRect = null;
+    let xyHalfW = 0;
+    let xyHalfH = 0;
+    let xyActivePointerId = null;
+    let xyRafId = 0;
+    let xyPendingClientX = 0;
+    let xyPendingClientY = 0;
+    let xyHasPendingMove = false;
+    let lastNx = 0;
+    let lastNy = 0;
+
+    function invalidateXYMetrics() {
+      xyRect = null;
+      xyHalfW = 0;
+      xyHalfH = 0;
+    }
+
+    function cacheXYMetrics() {
+      if (!xyPad) return false;
+      const rect = xyPad.getBoundingClientRect();
+      if (!rect.width || !rect.height) return false;
+      xyRect = rect;
+      xyHalfW = (xyPad.clientWidth || rect.width) * 0.5;
+      xyHalfH = (xyPad.clientHeight || rect.height) * 0.5;
+      return true;
+    }
+
+    function computeHomeTargetRate(nx) {
+      const mob = isMobileHome();
+      const spanDown = mob ? 0.25 : 0.35;
+      const rate = nx < 0 ? 1 + nx * spanDown : 1 + nx * 0.35;
+      return Math.max(mob ? 0.75 : 0.65, Math.min(1.35, Number(rate.toFixed(2))));
+    }
+
+    function renderHomeXY(nx, ny, rate, applyFilter = true, forceMeasure = false) {
+      const drawerOpen = Boolean(xyDrawer && xyDrawer.classList.contains("open"));
+      if (xyPuck && drawerOpen) {
+        if (forceMeasure || xyHalfW <= 0 || xyHalfH <= 0) {
+          cacheXYMetrics();
+        }
+        const tx = xyHalfW > 0 ? (nx * xyHalfW).toFixed(1) : "0";
+        const ty = xyHalfH > 0 ? (-ny * xyHalfH).toFixed(1) : "0";
+        const nextTransform = `translate3d(${tx}px, ${ty}px, 0)`;
+        if (nextTransform !== lastPuckTransform) {
+          lastPuckTransform = nextTransform;
+          xyPuck.style.transform = nextTransform;
+        }
+      }
+      if (xySpeedReadout) {
+        const nextSpeed = `SPD ${rate.toFixed(2)}x`;
+        if (nextSpeed !== lastSpeedText) {
+          lastSpeedText = nextSpeed;
+          xySpeedReadout.textContent = nextSpeed;
+        }
+      }
+      if (xyToneReadout) {
+        const tonePct = Math.round(ny * 100);
+        const nextTone = `TONE ${tonePct >= 0 ? "+" : ""}${tonePct}%`;
+        if (nextTone !== lastToneText) {
+          lastToneText = nextTone;
+          xyToneReadout.textContent = nextTone;
+        }
+      }
+      if (lcdScreenEl && applyFilter) {
+        const nextFilter = Math.abs(ny) < 0.005
+          ? ""
+          : `brightness(${(1 + ny * 0.1).toFixed(2)}) contrast(${(1 + Math.abs(ny) * 0.06).toFixed(2)})`;
+        if (nextFilter !== lastLcdFilter) {
+          lastLcdFilter = nextFilter;
+          lcdScreenEl.style.filter = nextFilter;
+        }
+      }
+    }
+
+    function renderHomeFxKnobs(fxParams) {
+      if (!fxParams) return;
+      for (const cfg of knobConfigs) {
+        const v = fxParams[cfg.id];
+        if (typeof v !== "number") continue;
+        const deg = `${(-135 + v * 270).toFixed(1)}deg`;
+        if (cfg.el && lastKnobAngle[cfg.id] !== deg) {
+          lastKnobAngle[cfg.id] = deg;
+          cfg.el.style.setProperty("--angle", deg);
+          cfg.el.setAttribute("aria-valuenow", String(Math.round(v * 100)));
+        }
+        if (cfg.valEl) {
+          const nextVal = cfg.format(v);
+          if (lastKnobValText[cfg.id] !== nextVal) {
+            lastKnobValText[cfg.id] = nextVal;
+            cfg.valEl.textContent = nextVal;
+          }
+        }
+      }
+    }
+
+    function syncPocketUI(event, detail) {
+      if (event !== "init" && event !== "show" && !isHomeVisible()) return;
+      if (event === "xy" && draggingXY) return;
+      if (event === "xy" && detail && detail.source === "home" && !detail.immediate) return;
+
       const st = deck.getState ? deck.getState() : null;
       if (!st) return;
 
-      playBtn.textContent = st.playing ? "Pause" : "Play";
+      if (event === "xy") {
+        lastNx = st.xyNormX;
+        lastNy = st.xyNormY;
+        renderHomeXY(st.xyNormX, st.xyNormY, st.rate, !draggingXY || !isMobileHome(), false);
+        return;
+      }
+
+      if (event === "fx") {
+        renderHomeFxKnobs(st.fxParams);
+        return;
+      }
+
+      if (event === "time") {
+        if (seek && st.duration > 0) {
+          seek.value = (st.currentTime / st.duration) * 100;
+        }
+        if (timeReadout) {
+          const nextTime = st.duration > 0
+            ? `${fmtTime(st.currentTime)} / ${fmtTime(st.duration)}`
+            : "0:00 / 0:00";
+          if (nextTime !== lastTimeText) {
+            lastTimeText = nextTime;
+            timeReadout.textContent = nextTime;
+          }
+        }
+        return;
+      }
+
+      if (event === "volume") {
+        const nextPlay = st.playing ? "Pause" : "Play";
+        if (playBtn.textContent !== nextPlay) playBtn.textContent = nextPlay;
+        if (volSlider) {
+          const volVal = st.muted ? 0 : st.volume;
+          if (Number(volSlider.value) !== volVal) volSlider.value = String(volVal);
+          volSlider.title = `Volume: ${Math.round(volVal)}%`;
+        }
+        return;
+      }
+
+      const nextPlay = st.playing ? "Pause" : "Play";
+      if (playBtn.textContent !== nextPlay) playBtn.textContent = nextPlay;
 
       const label = st.track ? (st.track.filename || st.track.label) : "Loading...";
       if (label !== lastRenderedLabel) {
@@ -530,39 +696,22 @@
       }
 
       if (timeReadout) {
-        timeReadout.textContent = st.duration > 0
+        const nextTime = st.duration > 0
           ? `${fmtTime(st.currentTime)} / ${fmtTime(st.duration)}`
           : "0:00 / 0:00";
-      }
-
-      // XY visuals
-      if (xyPuck) {
-        xyPuck.style.left = `${(st.xyNormX * 0.5 + 0.5) * 100}%`;
-        xyPuck.style.top = `${(-st.xyNormY * 0.5 + 0.5) * 100}%`;
-      }
-      if (xySpeedReadout) xySpeedReadout.textContent = `SPD ${st.rate.toFixed(2)}x`;
-      if (xyToneReadout) {
-        const tonePct = Math.round(st.xyNormY * 100);
-        xyToneReadout.textContent = `TONE ${tonePct >= 0 ? "+" : ""}${tonePct}%`;
-      }
-      if (lcdScreenEl && (!draggingXY || !isMobileHome())) {
-        const brightness = (1 + st.xyNormY * 0.1).toFixed(2);
-        const contrast = (1 + Math.abs(st.xyNormY) * 0.06).toFixed(2);
-        lcdScreenEl.style.filter = `brightness(${brightness}) contrast(${contrast})`;
-      }
-
-      // FX knobs
-      if (st.fxParams) {
-        for (const cfg of knobConfigs) {
-          const v = st.fxParams[cfg.id];
-          if (typeof v !== "number") continue;
-          const deg = -135 + v * 270;
-          if (cfg.el) {
-            cfg.el.style.setProperty("--angle", `${deg.toFixed(1)}deg`);
-            cfg.el.setAttribute("aria-valuenow", String(Math.round(v * 100)));
-          }
-          if (cfg.valEl) cfg.valEl.textContent = cfg.format(v);
+        if (nextTime !== lastTimeText) {
+          lastTimeText = nextTime;
+          timeReadout.textContent = nextTime;
         }
+      }
+
+      if (event === "init" || event === "show" || event === "ready") {
+        if (!draggingXY) {
+          lastNx = st.xyNormX;
+          lastNy = st.xyNormY;
+          renderHomeXY(st.xyNormX, st.xyNormY, st.rate, !isMobileHome() || !draggingXY, event === "show");
+        }
+        renderHomeFxKnobs(st.fxParams);
       }
 
       if (listDrawer && listDrawer.classList.contains("open") &&
@@ -571,48 +720,99 @@
       }
     }
 
-    // XY Pad input
-    let draggingXY = false;
-    let xyRect = null;
-    let lastNx = 0;
-    let lastNy = 0;
-
-    function updateXYFromClient(clientX, clientY) {
+    function updateXYFromClient(clientX, clientY, immediate = false) {
       if (!xyPad) return;
-      const rect = xyRect || xyPad.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      lastNx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
-      lastNy = Math.max(-1, Math.min(1, 1 - ((clientY - rect.top) / rect.height) * 2));
-      deck.setXY(lastNx, lastNy, { immediate: false });
+      if (!xyRect && !cacheXYMetrics()) return;
+      if (!xyRect || !xyRect.width || !xyRect.height) return;
+      lastNx = Math.max(-1, Math.min(1, ((clientX - xyRect.left) / xyRect.width) * 2 - 1));
+      lastNy = Math.max(-1, Math.min(1, 1 - ((clientY - xyRect.top) / xyRect.height) * 2));
+      const rate = computeHomeTargetRate(lastNx);
+      renderHomeXY(lastNx, lastNy, rate, !isMobileHome() || immediate, false);
+      deck.setXY(lastNx, lastNy, { immediate, source: "home" });
+    }
+
+    function flushPendingXYFrame() {
+      xyRafId = 0;
+      if (!draggingXY || !xyHasPendingMove) return;
+      xyHasPendingMove = false;
+      updateXYFromClient(xyPendingClientX, xyPendingClientY, false);
+    }
+
+    function onWindowXYPointerMove(e) {
+      if (!draggingXY) return;
+      if (xyActivePointerId !== null && e.pointerId !== xyActivePointerId) return;
+      if (e.cancelable) e.preventDefault();
+      xyPendingClientX = e.clientX;
+      xyPendingClientY = e.clientY;
+      xyHasPendingMove = true;
+      if (!xyRafId) {
+        xyRafId = requestAnimationFrame(flushPendingXYFrame);
+      }
+    }
+
+    function detachXYWindowListeners() {
+      window.removeEventListener("pointermove", onWindowXYPointerMove);
+      window.removeEventListener("pointerup", endXYDrag);
+      window.removeEventListener("pointercancel", endXYDrag);
     }
 
     function endXYDrag(e) {
       if (!draggingXY) return;
-      draggingXY = false;
-      xyRect = null;
-      if (e && xyPad && typeof xyPad.releasePointerCapture === "function") {
-        try { xyPad.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (e && xyActivePointerId !== null && typeof e.pointerId === "number" && e.pointerId !== xyActivePointerId) return;
+      if (xyRafId) {
+        cancelAnimationFrame(xyRafId);
+        xyRafId = 0;
       }
-      deck.setXY(lastNx, lastNy, { immediate: true });
+      if (e && Number.isFinite(e.clientX) && Number.isFinite(e.clientY) && (e.type === "pointerup" || xyHasPendingMove)) {
+        xyPendingClientX = e.clientX;
+        xyPendingClientY = e.clientY;
+        xyHasPendingMove = true;
+      }
+      if (xyHasPendingMove && xyRect && xyRect.width && xyRect.height) {
+        xyHasPendingMove = false;
+        lastNx = Math.max(-1, Math.min(1, ((xyPendingClientX - xyRect.left) / xyRect.width) * 2 - 1));
+        lastNy = Math.max(-1, Math.min(1, 1 - ((xyPendingClientY - xyRect.top) / xyRect.height) * 2));
+      } else {
+        xyHasPendingMove = false;
+      }
+      const releaseId = xyActivePointerId;
+      draggingXY = false;
+      isDraggingHomeXY = false;
+      xyActivePointerId = null;
+      xyRect = null;
+      detachXYWindowListeners();
+      if (releaseId !== null && xyPad && typeof xyPad.releasePointerCapture === "function") {
+        try { xyPad.releasePointerCapture(releaseId); } catch (_) {}
+      }
+      renderHomeXY(lastNx, lastNy, computeHomeTargetRate(lastNx), true, false);
+      deck.setXY(lastNx, lastNy, { immediate: true, source: "home" });
     }
 
     if (xyPad) {
       xyPad.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        if (draggingXY && xyActivePointerId !== null && e.pointerId !== xyActivePointerId) return;
         e.preventDefault();
         e.stopPropagation();
         draggingXY = true;
-        xyRect = xyPad.getBoundingClientRect();
+        isDraggingHomeXY = true;
+        xyActivePointerId = e.pointerId;
+        xyHasPendingMove = false;
+        cacheXYMetrics();
         try { xyPad.setPointerCapture(e.pointerId); } catch (_) {}
-        updateXYFromClient(e.clientX, e.clientY);
+        window.addEventListener("pointermove", onWindowXYPointerMove);
+        window.addEventListener("pointerup", endXYDrag);
+        window.addEventListener("pointercancel", endXYDrag);
+        updateXYFromClient(e.clientX, e.clientY, false);
       });
-      xyPad.addEventListener("pointermove", (e) => {
-        if (!draggingXY) return;
-        e.preventDefault();
-        updateXYFromClient(e.clientX, e.clientY);
+      xyPad.addEventListener("touchmove", (e) => {
+        if (draggingXY && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      xyPad.addEventListener("lostpointercapture", (e) => {
+        if (draggingXY && (xyActivePointerId === null || e.pointerId === xyActivePointerId)) {
+          endXYDrag(e);
+        }
       });
-      xyPad.addEventListener("pointerup", endXYDrag);
-      xyPad.addEventListener("pointercancel", endXYDrag);
-      xyPad.addEventListener("lostpointercapture", endXYDrag);
       xyPad.addEventListener("dblclick", () => deck.setXY(0, 0, { immediate: true }));
     }
 
@@ -623,12 +823,25 @@
       });
     }
 
-    // 5 FX Knobs input
+    // 5 FX Knobs input (rAF-coalesced)
     knobConfigs.forEach((cfg) => {
       if (!cfg.el) return;
       let dragStartY = 0;
       let dragStartVal = 0;
+      let activeKnobPointerId = null;
+      let knobRafId = 0;
+      let pendingKnobY = 0;
+      let hasPendingKnobY = false;
+
+      const flushKnob = () => {
+        knobRafId = 0;
+        if (activeKnobPointerId === null || !hasPendingKnobY) return;
+        hasPendingKnobY = false;
+        deck.setFxKnob(cfg.id, dragStartVal + (dragStartY - pendingKnobY) / 85, true);
+      };
+
       cfg.el.addEventListener("pointerdown", (e) => {
+        if (activeKnobPointerId !== null && e.pointerId !== activeKnobPointerId) return;
         e.preventDefault();
         e.stopPropagation();
         const st = deck.getState ? deck.getState() : null;
@@ -636,16 +849,40 @@
         dragStartVal = st && st.fxParams && typeof st.fxParams[cfg.id] === "number"
           ? st.fxParams[cfg.id]
           : (cfg.id === "lpf" ? 1 : 0);
+        activeKnobPointerId = e.pointerId;
+        hasPendingKnobY = false;
         cfg.el.classList.add("is-dragging");
         try { cfg.el.setPointerCapture(e.pointerId); } catch (_) {}
       });
       cfg.el.addEventListener("pointermove", (e) => {
-        if (!cfg.el.classList.contains("is-dragging")) return;
-        deck.setFxKnob(cfg.id, dragStartVal + (dragStartY - e.clientY) / 85, true);
+        if (activeKnobPointerId === null || e.pointerId !== activeKnobPointerId) return;
+        if (e.cancelable) e.preventDefault();
+        pendingKnobY = e.clientY;
+        hasPendingKnobY = true;
+        if (!knobRafId) knobRafId = requestAnimationFrame(flushKnob);
       });
-      const endDrag = () => cfg.el.classList.remove("is-dragging");
+      cfg.el.addEventListener("touchmove", (e) => {
+        if (activeKnobPointerId !== null && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      const endDrag = (e) => {
+        if (activeKnobPointerId === null) return;
+        if (e && typeof e.pointerId === "number" && e.pointerId !== activeKnobPointerId) return;
+        if (knobRafId) {
+          cancelAnimationFrame(knobRafId);
+          knobRafId = 0;
+        }
+        if (hasPendingKnobY) {
+          hasPendingKnobY = false;
+          deck.setFxKnob(cfg.id, dragStartVal + (dragStartY - pendingKnobY) / 85, true);
+        }
+        const pid = activeKnobPointerId;
+        activeKnobPointerId = null;
+        cfg.el.classList.remove("is-dragging");
+        try { cfg.el.releasePointerCapture(pid); } catch (_) {}
+      };
       cfg.el.addEventListener("pointerup", endDrag);
       cfg.el.addEventListener("pointercancel", endDrag);
+      cfg.el.addEventListener("lostpointercapture", endDrag);
       cfg.el.addEventListener("dblclick", (e) => {
         e.stopPropagation();
         deck.setFxKnob(cfg.id, cfg.id === "lpf" ? 1 : 0, true);
@@ -674,6 +911,8 @@
       const showFx = target === "fx" && fxDrawer && !fxDrawer.classList.contains("open");
       const showList = target === "list" && listDrawer && !listDrawer.classList.contains("open");
 
+      if (!showXy && draggingXY) endXYDrag();
+
       if (xyDrawer) xyDrawer.classList.toggle("open", showXy);
       if (fxDrawer) fxDrawer.classList.toggle("open", showFx);
       if (listDrawer) listDrawer.classList.toggle("open", showList);
@@ -682,6 +921,15 @@
       if (fxBtn) fxBtn.setAttribute("aria-expanded", String(showFx));
       if (listBtn) listBtn.setAttribute("aria-expanded", String(showList));
 
+      if (showXy) {
+        invalidateXYMetrics();
+        const st = deck.getState ? deck.getState() : null;
+        if (st) {
+          lastNx = st.xyNormX;
+          lastNy = st.xyNormY;
+          renderHomeXY(st.xyNormX, st.xyNormY, st.rate, true, true);
+        }
+      }
       if (showList) renderList();
       else clearHoveredMarquee();
     }
@@ -693,8 +941,7 @@
     // Transport & volume
     playBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      draggingXY = false;
-      xyRect = null;
+      if (draggingXY) endXYDrag();
       deck.togglePlay();
     });
     prevBtn?.addEventListener("click", () => deck.prevTrack());

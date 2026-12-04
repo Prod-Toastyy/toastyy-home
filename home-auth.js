@@ -14,6 +14,55 @@
     "sb-eefwqgonvdcvtghnaacr-auth-token"
   ];
   const SYNC_CACHE_KEY = "toastyy_home_synced_themes_v1";
+  const PROFILE_CACHE_KEY = "toastyy_profile_v1";
+  const USERNAME_PROMPT_DISMISSED_KEY = "toastyy_username_prompt_dismissed_v1";
+  const USERNAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9_]{2,19}$/;
+  const RESERVED_USERNAMES = new Set([
+    "admin", "administrator", "mod", "moderator", "staff", "system",
+    "support", "root", "owner", "official", "guest", "anonymous",
+    "null", "undefined", "unknown", "nobody", "everyone", "all"
+  ]);
+
+  function validateUsername(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return { ok: false, clean: "", error: "Pick a username (3–20 characters)." };
+    if (clean.length < 3 || clean.length > 20) {
+      return { ok: false, clean, error: "Username must be 3–20 characters." };
+    }
+    if (!USERNAME_REGEX.test(clean)) {
+      return { ok: false, clean, error: "Use letters, numbers, and underscores only (start with a letter or number)." };
+    }
+    if (RESERVED_USERNAMES.has(clean.toLowerCase())) {
+      return { ok: false, clean, error: "That username is reserved. Please pick another." };
+    }
+    return { ok: true, clean, error: "" };
+  }
+
+  function isMissingProfilesSchemaError(err) {
+    if (!err) return false;
+    const code = String(err.code || "");
+    const status = Number(err.status) || 0;
+    const msg = String(err.message || err.details || err.hint || "").toLowerCase();
+    return (
+      code === "42P01" ||
+      code === "PGRST205" ||
+      code === "PGRST202" ||
+      code === "42883" ||
+      status === 404 ||
+      msg.includes("does not exist") ||
+      msg.includes("could not find the table") ||
+      msg.includes("could not find the function") ||
+      msg.includes("schema cache")
+    );
+  }
+
+  function isDuplicateUsernameError(err) {
+    if (!err) return false;
+    const code = String(err.code || "");
+    const status = Number(err.status) || 0;
+    const msg = String(err.message || err.details || "").toLowerCase();
+    return code === "23505" || status === 409 || msg.includes("duplicate key") || msg.includes("unique");
+  }
 
   function migrateSharedAuthStorage() {
     try {
@@ -37,7 +86,7 @@
   }
 
   const FISHING_TOTAL_SPECIES = 25;
-  const FISHING_TOTAL_ACHIEVEMENTS = 18;
+  const FISHING_TOTAL_ACHIEVEMENTS = 20;
   const PRETZELS_TOTAL_ACHIEVEMENTS = 28;
 
   const FISHING_THEME_RULES = {
@@ -164,6 +213,9 @@
     client: null,
     user: null,
     session: null,
+    username: null,
+    profileLoaded: false,
+    profilesAvailable: true,
     ready: false,
     syncing: false,
     inRecoveryMode: false,
@@ -173,7 +225,69 @@
     pretzelsUnlocked: new Set(),
     secretUnlocked: false,
     _initPromise: null,
+    _profilePromise: null,
     _listeners: new Set(),
+
+    validateUsername,
+
+    get needsUsername() {
+      return Boolean(this.user && this.profileLoaded && this.profilesAvailable && !this.username);
+    },
+
+    getDisplayName() {
+      if (this.username) return this.username;
+      if (this.user && this.user.email) return this.user.email;
+      return "Account";
+    },
+
+    isUsernamePromptDismissed() {
+      if (!this.user) return false;
+      try {
+        return sessionStorage.getItem(USERNAME_PROMPT_DISMISSED_KEY) === this.user.id;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    dismissUsernamePrompt() {
+      if (!this.user) return;
+      try {
+        sessionStorage.setItem(USERNAME_PROMPT_DISMISSED_KEY, this.user.id);
+      } catch (_) {}
+    },
+
+    _loadCachedProfile(userId) {
+      try {
+        const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.username) return null;
+        if (userId && parsed.userId !== userId) return null;
+        this.username = String(parsed.username);
+        return this.username;
+      } catch (_) {
+        return null;
+      }
+    },
+
+    _saveCachedProfile(userId, username) {
+      try {
+        if (userId && username) {
+          localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ userId, username, at: Date.now() }));
+        } else {
+          localStorage.removeItem(PROFILE_CACHE_KEY);
+        }
+      } catch (_) {}
+    },
+
+    _clearProfile() {
+      this.username = null;
+      this.profileLoaded = false;
+      try {
+        localStorage.removeItem(PROFILE_CACHE_KEY);
+        sessionStorage.removeItem(USERNAME_PROMPT_DISMISSED_KEY);
+      } catch (_) {}
+    },
 
     subscribe(fn) {
       if (typeof fn === "function") this._listeners.add(fn);
@@ -302,13 +416,17 @@
             if (event === "SIGNED_OUT" || !this.user) {
               this.inRecoveryMode = false;
               this._clearUnlocks();
+              this._clearProfile();
               this._emit("signed_out");
               return;
             }
 
             if (this.user && this.user.id !== prevUserId) {
               this._loadCachedUnlocks(this.user.id);
+              this._loadCachedProfile(this.user.id);
+              this.profileLoaded = false;
               this._emit("signed_in");
+              this.fetchProfile();
               this.syncThemes();
             }
           });
@@ -320,10 +438,12 @@
 
           if (this.user) {
             this._loadCachedUnlocks(this.user.id);
+            this._loadCachedProfile(this.user.id);
             this._emit("init");
-            await this.syncThemes();
+            await Promise.all([this.fetchProfile(), this.syncThemes()]);
           } else {
             this._clearUnlocks();
+            this._clearProfile();
             this._emit("init");
           }
           return true;
@@ -343,6 +463,7 @@
       // Restore cached unlock display immediately if a session exists, then verify in background
       if (hasStoredAuthSession()) {
         this._loadCachedUnlocks(null);
+        this._loadCachedProfile(null);
         this._emit("cached");
         this.init();
       } else if (hasPendingRecoveryInUrl()) {
@@ -350,8 +471,124 @@
       } else {
         // Not signed in: ensure secret theme is not left unlocked from an old test hook
         this._clearUnlocks();
+        this._clearProfile();
         this._emit("guest");
       }
+    },
+
+    async checkUsernameAvailable(raw) {
+      const v = validateUsername(raw);
+      if (!v.ok) return { ok: false, available: false, unavailable: false, reason: v.error };
+      if (!(await this.init())) {
+        return { ok: false, available: false, unavailable: true, reason: "Login service unavailable." };
+      }
+      try {
+        const { data, error } = await this.client.rpc("is_username_available", { candidate: v.clean });
+        if (!error) {
+          this.profilesAvailable = true;
+          const avail = Boolean(data);
+          return { ok: true, available: avail, clean: v.clean, reason: avail ? "Available" : "Already taken" };
+        }
+        if (!isMissingProfilesSchemaError(error)) {
+          return { ok: false, available: false, unavailable: true, reason: error.message || "Could not check username." };
+        }
+        // Fallback: direct table query in case RPC wasn't created
+        const res = await this.client
+          .from("profiles")
+          .select("user_id")
+          .ilike("username", v.clean)
+          .limit(1);
+        if (res.error) {
+          if (isMissingProfilesSchemaError(res.error)) {
+            this.profilesAvailable = false;
+            return { ok: true, available: true, skipped: true, clean: v.clean, reason: "" };
+          }
+          return { ok: false, available: false, unavailable: true, reason: res.error.message || "Could not check username." };
+        }
+        this.profilesAvailable = true;
+        const avail = !Array.isArray(res.data) || res.data.length === 0;
+        return { ok: true, available: avail, clean: v.clean, reason: avail ? "Available" : "Already taken" };
+      } catch (err) {
+        return { ok: false, available: false, unavailable: true, reason: err && err.message ? err.message : "Could not check username." };
+      }
+    },
+
+    async fetchProfile() {
+      if (!this.user || !(await this.init())) {
+        this.username = null;
+        this.profileLoaded = false;
+        return null;
+      }
+      if (this._profilePromise) return this._profilePromise;
+      const uid = this.user.id;
+      this._profilePromise = (async () => {
+        try {
+          const { data, error } = await this.client
+            .from("profiles")
+            .select("username")
+            .eq("user_id", uid)
+            .maybeSingle();
+          if (error) {
+            if (isMissingProfilesSchemaError(error)) {
+              this.profilesAvailable = false;
+              this.profileLoaded = true;
+              return null;
+            }
+            console.warn("[home-auth] Profile fetch skipped:", error.message || error);
+            return this.username;
+          }
+          this.profilesAvailable = true;
+          this.profileLoaded = true;
+          const uname = data && data.username ? String(data.username) : null;
+          this.username = uname;
+          if (uname) {
+            this._saveCachedProfile(uid, uname);
+          } else {
+            this._saveCachedProfile(null, null);
+          }
+          this._emit("profile_loaded");
+          return uname;
+        } catch (err) {
+          console.warn("[home-auth] Profile fetch error:", err);
+          return this.username;
+        } finally {
+          this._profilePromise = null;
+        }
+      })();
+      return this._profilePromise;
+    },
+
+    async claimUsername(raw) {
+      const v = validateUsername(raw);
+      if (!v.ok) throw new Error(v.error);
+      if (!this.user || !(await this.init())) throw new Error("Sign in first to set a username.");
+      const uid = this.user.id;
+      const { data, error } = await this.client
+        .from("profiles")
+        .upsert({ user_id: uid, username: v.clean }, { onConflict: "user_id" })
+        .select("username")
+        .single();
+      if (error) {
+        if (isMissingProfilesSchemaError(error)) {
+          this.profilesAvailable = false;
+          throw new Error("Usernames are not enabled on the server yet.");
+        }
+        if (isDuplicateUsernameError(error)) {
+          throw new Error("That username is already taken. Please pick another.");
+        }
+        throw new Error(error.message || "Could not save username.");
+      }
+      const saved = (data && data.username) ? String(data.username) : v.clean;
+      this.profilesAvailable = true;
+      this.profileLoaded = true;
+      this.username = saved;
+      this._saveCachedProfile(uid, saved);
+      try { sessionStorage.removeItem(USERNAME_PROMPT_DISMISSED_KEY); } catch (_) {}
+      this._emit("username_set");
+      if (window.ToastyyShell && typeof window.ToastyyShell.notifyUsernameChange === "function") {
+        window.ToastyyShell.notifyUsernameChange(saved);
+      }
+      return saved;
     },
 
     async signIn(email, password) {
@@ -361,21 +598,48 @@
       this.session = data && data.session ? data.session : null;
       this.user = data && data.user ? data.user : null;
       this.inRecoveryMode = false;
+      this.profileLoaded = false;
+      if (this.user) this._loadCachedProfile(this.user.id);
       this._emit("signed_in");
-      await this.syncThemes();
+      await Promise.all([this.fetchProfile(), this.syncThemes()]);
       return data;
     },
 
-    async signUp(email, password) {
+    async signUp(email, password, username) {
       if (!(await this.init())) throw new Error("Login service is unavailable right now.");
-      const { data, error } = await this.client.auth.signUp({ email, password });
+      let cleanUsername = "";
+      if (typeof username === "string" && username.trim()) {
+        const v = validateUsername(username);
+        if (!v.ok) throw new Error(v.error);
+        const avail = await this.checkUsernameAvailable(v.clean);
+        if (avail.ok && !avail.skipped && !avail.available) {
+          throw new Error("That username is already taken. Please choose another.");
+        }
+        cleanUsername = v.clean;
+      } else if (this.profilesAvailable) {
+        throw new Error("Pick a unique username (3–20 characters) to create an account.");
+      }
+
+      const signUpPayload = cleanUsername
+        ? { email, password, options: { data: { username: cleanUsername } } }
+        : { email, password };
+      const { data, error } = await this.client.auth.signUp(signUpPayload);
       if (error) throw error;
       this.session = data && data.session ? data.session : null;
       this.user = data && data.user ? data.user : null;
       this.inRecoveryMode = false;
+      this.profileLoaded = false;
+      if (this.session && this.user && cleanUsername) {
+        try {
+          await this.claimUsername(cleanUsername);
+        } catch (profileErr) {
+          // If trigger already inserted it or table not migrated, fetchProfile below resolves cleanly
+          console.warn("[home-auth] Post-signup profile claim:", profileErr && profileErr.message ? profileErr.message : profileErr);
+        }
+      }
       this._emit("signed_up");
       if (this.session && this.user) {
-        await this.syncThemes();
+        await Promise.all([this.fetchProfile(), this.syncThemes()]);
       }
       return data;
     },
@@ -411,6 +675,7 @@
           this.session = null;
           this.inRecoveryMode = false;
           this._clearUnlocks();
+          this._clearProfile();
           this._emit("signed_out");
         }
         return false;
@@ -422,11 +687,14 @@
         this.user = this.session && this.session.user ? this.session.user : null;
         if (this.user) {
           this._loadCachedUnlocks(this.user.id);
+          this._loadCachedProfile(this.user.id);
+          this.profileLoaded = false;
           this._emit("signed_in");
-          await this.syncThemes();
+          await Promise.all([this.fetchProfile(), this.syncThemes()]);
           return true;
         }
         this._clearUnlocks();
+        this._clearProfile();
         this._emit("signed_out");
         return false;
       } catch (_) {
@@ -443,6 +711,7 @@
       this.session = null;
       this.inRecoveryMode = false;
       this._clearUnlocks();
+      this._clearProfile();
       this._emit("signed_out");
     },
 

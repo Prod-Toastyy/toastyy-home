@@ -993,6 +993,44 @@
       color: #ff7b7b;
     }
 
+    .auth-username-status {
+      font-size: 11px;
+      min-height: 15px;
+      color: var(--fg);
+      opacity: 0.8;
+    }
+
+    .auth-username-status.is-ok {
+      color: #6ee7b7;
+      opacity: 1;
+    }
+
+    .auth-username-status.is-bad {
+      color: #ff7b7b;
+      opacity: 1;
+    }
+
+    .auth-inline-btn {
+      padding: 2px 8px;
+      font-size: 11px;
+      min-height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--bg) 84%);
+      color: var(--accent);
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .auth-inline-btn:hover {
+      background: color-mix(in srgb, var(--accent) 26%, var(--bg) 74%);
+    }
+
+    #toast-username-modal {
+      z-index: 12000;
+    }
+
     .auth-stats {
       display: flex;
       flex-direction: column;
@@ -1354,7 +1392,32 @@
             </div>
             <div class="auth-actions" style="margin-top:8px;">
               <button type="submit" id="btn-auth-signin" class="auth-btn auth-btn-primary">Sign In</button>
-              <button type="button" id="btn-auth-signup" class="auth-btn">Create Account</button>
+              <button type="button" id="btn-auth-show-signup" class="auth-btn">Create Account</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="auth-view-signup" class="auth-view">
+          <div class="auth-privacy-note">
+            Create one Toastyy account for <strong>toastyy.art</strong>, Fly Fishing, and Pete's Pretzels. Pick a unique username — <strong>we will never email you</strong> (only if you ask for a password reset).
+          </div>
+          <form id="auth-signup-form" novalidate>
+            <div class="auth-field">
+              <label for="auth-signup-username">Username (unique)</label>
+              <input id="auth-signup-username" class="auth-input" type="text" autocomplete="username" maxlength="20" placeholder="3–20 chars (letters, numbers, _)" required>
+              <div id="auth-signup-username-status" class="auth-username-status" aria-live="polite"></div>
+            </div>
+            <div class="auth-field" style="margin-top:6px;">
+              <label for="auth-signup-email">Email</label>
+              <input id="auth-signup-email" class="auth-input" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="auth-field" style="margin-top:8px;">
+              <label for="auth-signup-password">Password</label>
+              <input id="auth-signup-password" class="auth-input" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+            </div>
+            <div class="auth-actions" style="margin-top:10px;">
+              <button type="submit" id="btn-auth-signup" class="auth-btn auth-btn-primary">Create Account</button>
+              <button type="button" id="btn-auth-back-from-signup" class="auth-btn">Back</button>
             </div>
           </form>
         </div>
@@ -1396,7 +1459,14 @@
 
         <div id="auth-view-account" class="auth-view">
           <div class="info-row">
-            <span class="info-label">Signed In</span>
+            <span class="info-label">Username</span>
+            <span id="auth-account-username-wrap">
+              <strong id="auth-account-username">—</strong>
+              <button type="button" id="btn-auth-pick-username" class="auth-inline-btn" style="display:none; margin-left:6px;">Pick Username</button>
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email</span>
             <span id="auth-account-email">—</span>
           </div>
           <div class="auth-stats">
@@ -1437,6 +1507,33 @@
     <select id="theme-select" aria-label="Color Theme"></select>
   </div>
   </div><!-- /#shell-home-view -->
+
+  <!-- Legacy / Missing Username Prompt Modal (shell-level so it works across Home + games) -->
+  <div id="toast-username-modal" class="toast-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="username-modal-title">
+    <div class="toast-modal-card">
+      <div class="toast-modal-head">
+        <span id="username-modal-title">CHOOSE YOUR USERNAME</span>
+        <button type="button" id="btn-close-username-modal" class="toast-btn">Later</button>
+      </div>
+      <div class="toast-modal-body">
+        <div class="auth-privacy-note">
+          Accounts now have unique usernames across <strong>toastyy.art</strong>, Fly Fishing, and Pete's Pretzels. Pick yours before someone else grabs it!
+        </div>
+        <form id="username-claim-form" novalidate>
+          <div class="auth-field" style="margin-top:8px;">
+            <label for="legacy-username-input">Username</label>
+            <input id="legacy-username-input" class="auth-input" type="text" autocomplete="username" maxlength="20" placeholder="3–20 chars (letters, numbers, _)" required>
+            <div id="legacy-username-status" class="auth-username-status" aria-live="polite"></div>
+          </div>
+          <div class="auth-actions" style="margin-top:10px;">
+            <button type="submit" id="btn-save-legacy-username" class="auth-btn auth-btn-primary">Save Username</button>
+            <button type="button" id="btn-skip-legacy-username" class="auth-btn">Not Now</button>
+          </div>
+        </form>
+        <div id="legacy-username-feedback" class="auth-feedback" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -1656,6 +1753,9 @@
             const opt = Array.from(select.options || []).find((o) => o.value === themeId && !o.disabled);
             if (opt) select.value = themeId;
           }
+        },
+        openUsernameModal(opts = {}) {
+          openUsernamePromptModal(opts);
         }
       };
 
@@ -1665,20 +1765,103 @@
       const authCloseBtn = document.getElementById("btn-close-auth");
       const authFeedback = document.getElementById("auth-feedback");
       const viewGuest = document.getElementById("auth-view-guest");
+      const viewSignup = document.getElementById("auth-view-signup");
       const viewForgot = document.getElementById("auth-view-forgot");
       const viewRecovery = document.getElementById("auth-view-recovery");
       const viewAccount = document.getElementById("auth-view-account");
       const emailInput = document.getElementById("auth-email");
       const passInput = document.getElementById("auth-password");
+      const signupUsernameInput = document.getElementById("auth-signup-username");
+      const signupUsernameStatus = document.getElementById("auth-signup-username-status");
+      const signupEmailInput = document.getElementById("auth-signup-email");
+      const signupPassInput = document.getElementById("auth-signup-password");
       const forgotEmailInput = document.getElementById("auth-forgot-email");
       const newPassInput = document.getElementById("auth-new-password");
       const confirmPassInput = document.getElementById("auth-confirm-password");
+      const accountUsernameEl = document.getElementById("auth-account-username");
+      const pickUsernameBtn = document.getElementById("btn-auth-pick-username");
       const accountEmailEl = document.getElementById("auth-account-email");
       const statFishEl = document.getElementById("auth-stat-fishing");
       const statPretzEl = document.getElementById("auth-stat-pretzels");
       const secretBannerEl = document.getElementById("auth-secret-banner");
 
+      const usernameModal = document.getElementById("toast-username-modal");
+      const legacyUsernameInput = document.getElementById("legacy-username-input");
+      const legacyUsernameStatus = document.getElementById("legacy-username-status");
+      const legacyUsernameFeedback = document.getElementById("legacy-username-feedback");
+
       let activeAuthView = "guest";
+
+      function bindLiveUsernameCheck(inputEl, statusEl) {
+        if (!inputEl || !statusEl) return;
+        let timer = null;
+        let reqSeq = 0;
+        inputEl.addEventListener("input", () => {
+          clearTimeout(timer);
+          const raw = inputEl.value.trim();
+          statusEl.classList.remove("is-ok", "is-bad");
+          if (!raw) {
+            statusEl.textContent = "";
+            return;
+          }
+          const v = window.HomeAuth && window.HomeAuth.validateUsername
+            ? window.HomeAuth.validateUsername(raw)
+            : { ok: true, clean: raw };
+          if (!v.ok) {
+            statusEl.textContent = v.error;
+            statusEl.classList.add("is-bad");
+            return;
+          }
+          statusEl.textContent = "Checking availability…";
+          const mySeq = ++reqSeq;
+          timer = setTimeout(async () => {
+            if (!window.HomeAuth) return;
+            const res = await window.HomeAuth.checkUsernameAvailable(v.clean);
+            if (mySeq !== reqSeq) return;
+            statusEl.classList.remove("is-ok", "is-bad");
+            if (res.skipped) {
+              statusEl.textContent = "";
+            } else if (res.ok && res.available) {
+              statusEl.textContent = "✓ Available";
+              statusEl.classList.add("is-ok");
+            } else if (res.ok && !res.available) {
+              statusEl.textContent = "✗ Already taken";
+              statusEl.classList.add("is-bad");
+            } else {
+              statusEl.textContent = res.reason || "";
+            }
+          }, 350);
+        });
+      }
+
+      bindLiveUsernameCheck(signupUsernameInput, signupUsernameStatus);
+      bindLiveUsernameCheck(legacyUsernameInput, legacyUsernameStatus);
+
+      function openUsernamePromptModal(opts = {}) {
+        const auth = window.HomeAuth;
+        if (!usernameModal || !auth || !auth.user) return;
+        if (!opts.force) {
+          if (!auth.needsUsername || auth.inRecoveryMode || auth.isUsernamePromptDismissed()) return;
+        }
+        if (legacyUsernameFeedback) {
+          legacyUsernameFeedback.textContent = "";
+          legacyUsernameFeedback.classList.remove("is-error");
+        }
+        if (legacyUsernameStatus) {
+          legacyUsernameStatus.textContent = "";
+          legacyUsernameStatus.classList.remove("is-ok", "is-bad");
+        }
+        if (legacyUsernameInput) legacyUsernameInput.value = "";
+        usernameModal.classList.add("open");
+        setTimeout(() => { try { legacyUsernameInput && legacyUsernameInput.focus(); } catch (_) {} }, 50);
+      }
+
+      function closeUsernamePromptModal(dismissForSession = true) {
+        if (usernameModal) usernameModal.classList.remove("open");
+        if (dismissForSession && window.HomeAuth && window.HomeAuth.needsUsername) {
+          window.HomeAuth.dismissUsernamePrompt();
+        }
+      }
 
       function setAuthFeedback(msg, isError = false) {
         if (!authFeedback) return;
@@ -1688,7 +1871,7 @@
 
       function setAuthView(name) {
         activeAuthView = name;
-        const map = { guest: viewGuest, forgot: viewForgot, recovery: viewRecovery, account: viewAccount };
+        const map = { guest: viewGuest, signup: viewSignup, forgot: viewForgot, recovery: viewRecovery, account: viewAccount };
         for (const [k, el] of Object.entries(map)) {
           if (el) el.classList.toggle("is-active", k === name);
         }
@@ -1712,9 +1895,12 @@
             dot.className = "auth-dot";
             dot.setAttribute("aria-hidden", "true");
             const label = document.createElement("span");
-            label.textContent = `Profile (${totalUnlocked}/${totalVisible})`;
+            const handle = auth.username ? `@${auth.username}` : "Profile";
+            label.textContent = `${handle} (${totalUnlocked}/${totalVisible})`;
             authBtn.replaceChildren(dot, label);
-            authBtn.title = "Profile — click to sync themes or sign out";
+            authBtn.title = auth.username
+              ? `Signed in as @${auth.username} — click to sync themes or sign out`
+              : "Profile — click to sync themes or sign out";
           } else {
             authBtn.classList.remove("is-signed-in");
             authBtn.textContent = "> LOGIN";
@@ -1722,6 +1908,12 @@
           }
         }
 
+        if (accountUsernameEl) {
+          accountUsernameEl.textContent = auth.username ? `@${auth.username}` : (user ? "Not set yet" : "—");
+        }
+        if (pickUsernameBtn) {
+          pickUsernameBtn.style.display = (user && auth.profilesAvailable && !auth.username) ? "inline-block" : "none";
+        }
         if (accountEmailEl) accountEmailEl.textContent = user ? (user.email || "Account") : "—";
         if (statFishEl) statFishEl.textContent = `${fishCount} / ${auth.ALL_FISHING_IDS.length}`;
         if (statPretzEl) statPretzEl.textContent = `${pretzCount} / ${auth.ALL_PRETZELS_IDS.length}`;
@@ -1735,8 +1927,14 @@
           }
         } else if (user) {
           setAuthView("account");
-        } else if (activeAuthView === "account" || activeAuthView === "recovery") {
-          setAuthView("guest");
+          if (auth.needsUsername && !auth.isUsernamePromptDismissed()) {
+            openUsernamePromptModal({ force: false });
+          }
+        } else {
+          if (activeAuthView === "account" || activeAuthView === "recovery") {
+            setAuthView("guest");
+          }
+          if (usernameModal) usernameModal.classList.remove("open");
         }
 
         if (reason === "secret_unlocked") {
@@ -1787,6 +1985,65 @@
         setAuthView("guest");
       });
 
+      document.getElementById("btn-auth-show-signup")?.addEventListener("click", () => {
+        setAuthFeedback("");
+        if (signupEmailInput && emailInput && emailInput.value.trim()) {
+          signupEmailInput.value = emailInput.value.trim();
+        }
+        if (signupUsernameStatus) {
+          signupUsernameStatus.textContent = "";
+          signupUsernameStatus.classList.remove("is-ok", "is-bad");
+        }
+        setAuthView("signup");
+        setTimeout(() => { try { signupUsernameInput && signupUsernameInput.focus(); } catch (_) {} }, 30);
+      });
+
+      document.getElementById("btn-auth-back-from-signup")?.addEventListener("click", () => {
+        setAuthFeedback("");
+        setAuthView("guest");
+      });
+
+      pickUsernameBtn?.addEventListener("click", () => {
+        openUsernamePromptModal({ force: true });
+      });
+
+      document.getElementById("btn-close-username-modal")?.addEventListener("click", () => closeUsernamePromptModal(true));
+      document.getElementById("btn-skip-legacy-username")?.addEventListener("click", () => closeUsernamePromptModal(true));
+      usernameModal?.addEventListener("click", (e) => {
+        if (e.target === usernameModal) closeUsernamePromptModal(true);
+      });
+
+      document.getElementById("username-claim-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const raw = legacyUsernameInput ? legacyUsernameInput.value.trim() : "";
+        const v = window.HomeAuth.validateUsername(raw);
+        if (!v.ok) {
+          if (legacyUsernameFeedback) {
+            legacyUsernameFeedback.textContent = v.error;
+            legacyUsernameFeedback.classList.add("is-error");
+          }
+          return;
+        }
+        const btn = document.getElementById("btn-save-legacy-username");
+        if (btn) btn.disabled = true;
+        if (legacyUsernameFeedback) {
+          legacyUsernameFeedback.textContent = "Claiming username…";
+          legacyUsernameFeedback.classList.remove("is-error");
+        }
+        try {
+          const saved = await window.HomeAuth.claimUsername(v.clean);
+          closeUsernamePromptModal(false);
+          setAuthFeedback(`Username set to @${saved}!`);
+        } catch (err) {
+          if (legacyUsernameFeedback) {
+            legacyUsernameFeedback.textContent = err && err.message ? err.message : "Could not save username.";
+            legacyUsernameFeedback.classList.add("is-error");
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+
       document.getElementById("auth-login-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const email = emailInput ? emailInput.value.trim() : "";
@@ -1809,23 +2066,30 @@
         }
       });
 
-      document.getElementById("btn-auth-signup")?.addEventListener("click", async () => {
-        const email = emailInput ? emailInput.value.trim() : "";
-        const pass = passInput ? passInput.value : "";
+      document.getElementById("auth-signup-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const username = signupUsernameInput ? signupUsernameInput.value.trim() : "";
+        const email = signupEmailInput ? signupEmailInput.value.trim() : "";
+        const pass = signupPassInput ? signupPassInput.value : "";
+        const v = window.HomeAuth.validateUsername(username);
+        if (!v.ok) {
+          setAuthFeedback(v.error, true);
+          return;
+        }
         if (!email || pass.length < 6) {
-          setAuthFeedback("Enter an email and a password of at least 6 characters.", true);
+          setAuthFeedback("Enter a valid email and a password of at least 6 characters.", true);
           return;
         }
         const btn = document.getElementById("btn-auth-signup");
         if (btn) btn.disabled = true;
-        setAuthFeedback("Creating account...");
+        setAuthFeedback("Checking username & creating account...");
         try {
-          const res = await window.HomeAuth.signUp(email, pass);
-          if (passInput) passInput.value = "";
+          const res = await window.HomeAuth.signUp(email, pass, v.clean);
+          if (signupPassInput) signupPassInput.value = "";
           if (res && res.session) {
-            setAuthFeedback("Account created & signed in! Use this same login in Fly Fishing and Pete's Pretzels.");
+            setAuthFeedback(`Welcome @${v.clean}! Your account works across toastyy.art, Fly Fishing, and Pete's Pretzels.`);
           } else {
-            setAuthFeedback("Account created! Check your email if confirmation is enabled, then sign in.");
+            setAuthFeedback(`Account created for @${v.clean}! Check your email if confirmation is enabled, then sign in.`);
           }
         } catch (err) {
           setAuthFeedback(err && err.message ? err.message : "Could not create account.", true);

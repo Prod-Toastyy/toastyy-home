@@ -107,6 +107,10 @@
       if (cw.GameState && typeof cw.GameState.saveOnExit === "function") {
         cw.GameState.saveOnExit();
       }
+      if (cw.FishingMultiplayer && typeof cw.FishingMultiplayer.leaveRoom === "function" &&
+          typeof cw.FishingMultiplayer.isInRoom === "function" && cw.FishingMultiplayer.isInRoom()) {
+        cw.FishingMultiplayer.leaveRoom({ silent: true });
+      }
     } catch (_) {}
   }
 
@@ -280,6 +284,29 @@
       window.dispatchEvent(new CustomEvent("toastyy-auth-change", { detail: { reason } }));
     },
 
+    openUsernamePrompt(opts = {}) {
+      if (window.ToastyyHomeUI && typeof window.ToastyyHomeUI.openUsernameModal === "function") {
+        window.ToastyyHomeUI.openUsernameModal(opts);
+        return true;
+      }
+      return false;
+    },
+
+    notifyUsernameChange(username) {
+      if (frameEl && frameEl.contentWindow) {
+        try {
+          const cw = frameEl.contentWindow;
+          if (cw.CloudSave && typeof cw.CloudSave.syncUsernameFromCache === "function") {
+            cw.CloudSave.syncUsernameFromCache(username);
+          }
+          if (typeof cw.refreshCloudMenuUI === "function") {
+            cw.refreshCloudMenuUI();
+          }
+        } catch (_) {}
+      }
+      window.dispatchEvent(new CustomEvent("toastyy-username-change", { detail: { username } }));
+    },
+
     boot() {
       if (booted) return;
       booted = true;
@@ -314,11 +341,16 @@
         applyRouteView(route, { pushHistory: false, replaceHistory: false });
       });
 
-      // Sync auth if another tab signs in/out
+      // Sync auth or username if another tab signs in/out or picks a username
       window.addEventListener("storage", (e) => {
-        if (e && e.key === "toastyy_auth_v1") {
+        if (!e) return;
+        if (e.key === "toastyy_auth_v1") {
           if (window.HomeAuth && typeof window.HomeAuth.refreshFromSession === "function") {
             window.HomeAuth.refreshFromSession();
+          }
+        } else if (e.key === "toastyy_profile_v1") {
+          if (window.HomeAuth && typeof window.HomeAuth.fetchProfile === "function") {
+            window.HomeAuth.fetchProfile();
           }
         }
       });
