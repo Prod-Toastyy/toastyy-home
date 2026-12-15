@@ -421,9 +421,13 @@
       if (!actions) {
         actions = `<span class="store-soon">Soon</span>`;
       }
-      const art = typeof product.artSvg === "string" && product.artSvg.includes("<svg")
-        ? `<div class="store-card-art" aria-hidden="true">${product.artSvg}</div>`
-        : "";
+      let art = "";
+      if (typeof product.art === "string" && product.art.trim()) {
+        const alt = escapeText(product.artAlt || product.title || "Product");
+        art = `<div class="store-card-art"><img class="store-card-img" src="${escapeText(product.art.trim())}" alt="${alt}" width="523" height="342" loading="lazy" decoding="async" /></div>`;
+      } else if (typeof product.artSvg === "string" && product.artSvg.includes("<svg")) {
+        art = `<div class="store-card-art" aria-hidden="true">${product.artSvg}</div>`;
+      }
       const updateBanner = update
         ? `<p class="store-update is-on" role="status">New update available — v${escapeText(update.version)}. Grab it from Manage.</p>`
         : "";
