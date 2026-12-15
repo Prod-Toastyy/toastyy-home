@@ -1,0 +1,22 @@
+
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    - cron: "0 8,20 * * *"
+      timezone: "America/Chicago"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase database
+        env:
+          SUPABASE_URL: https://eefwqgonvdcvtghnaacr.supabase.co
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          curl --fail --silent --show-error \
+            "${SUPABASE_URL}/rest/v1/keepalive?id=eq.1&select=id" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Accept: application/json"
