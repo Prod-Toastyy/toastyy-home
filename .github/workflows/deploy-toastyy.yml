@@ -49,7 +49,6 @@ jobs:
           set -euo pipefail
           rm -rf dist
           mkdir -p dist/fly-fishing dist/petes-pretzels dist/music
-
           # 1. Copy toastyy-home root + shared /music/
           rsync -a \
             --exclude='.git' \
@@ -58,7 +57,6 @@ jobs:
             --exclude='.env*' \
             --exclude='GEMINI.md' \
             src/home/ dist/
-
           # 2. Copy fly-fishing without duplicate music/
           rsync -a \
             --exclude='.git' \
@@ -69,7 +67,6 @@ jobs:
             --exclude='GEMINI.md' \
             --exclude='music' \
             src/fly-fishing/ dist/fly-fishing/
-
           # 3. Copy petes-pretzels without duplicate music/
           rsync -a \
             --exclude='.git' \
@@ -80,7 +77,6 @@ jobs:
             --exclude='GEMINI.md' \
             --exclude='music' \
             src/petes-pretzels/ dist/petes-pretzels/
-
           # 4. Ensure any extra audio tracks from game repos are present in shared /music/
           if [ -d src/petes-pretzels/music ]; then
             cp -n src/petes-pretzels/music/*.mp3 dist/music/ || true
@@ -88,25 +84,20 @@ jobs:
           if [ -d src/fly-fishing/music ]; then
             cp -n src/fly-fishing/music/*.mp3 dist/music/ || true
           fi
-
           # 5. Move each game's standalone index.html to game.html and place the persistent shell boot at index.html
           mv dist/fly-fishing/index.html dist/fly-fishing/game.html
           mv dist/petes-pretzels/index.html dist/petes-pretzels/game.html
-
           python3 - <<'PY'
           from pathlib import Path
-
           root_html = Path("dist/index.html").read_text(encoding="utf-8")
           if "<base " not in root_html.lower():
               shell_subpath_html = root_html.replace("<head>", '<head>\n  <base href="/">', 1)
           else:
               shell_subpath_html = root_html
-
           Path("dist/fly-fishing/index.html").write_text(shell_subpath_html, encoding="utf-8")
           Path("dist/petes-pretzels/index.html").write_text(shell_subpath_html, encoding="utf-8")
           Path("dist/404.html").write_text(shell_subpath_html, encoding="utf-8")
           PY
-
           touch dist/.nojekyll
           ls -la dist dist/fly-fishing dist/petes-pretzels
 
