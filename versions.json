@@ -1,0 +1,8 @@
+{
+  "plugins": {
+    "crnch": {
+      "version": "1.0.0",
+      "url": "https://polar.sh/toastyy-records/portal"
+    }
+  }
+}
