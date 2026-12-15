@@ -53,7 +53,6 @@ jobs:
           rsync -a \
             --exclude='.git' \
             --exclude='.github' \
-            --exclude='.vercel' \
             --exclude='.env*' \
             --exclude='GEMINI.md' \
             src/home/ dist/
@@ -61,7 +60,6 @@ jobs:
           rsync -a \
             --exclude='.git' \
             --exclude='.github' \
-            --exclude='.vercel' \
             --exclude='.env*' \
             --exclude='.gitignore' \
             --exclude='GEMINI.md' \
@@ -71,7 +69,6 @@ jobs:
           rsync -a \
             --exclude='.git' \
             --exclude='.github' \
-            --exclude='.vercel' \
             --exclude='.env*' \
             --exclude='.gitignore' \
             --exclude='GEMINI.md' \
