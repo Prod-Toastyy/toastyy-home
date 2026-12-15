@@ -8,29 +8,24 @@
  * 4. On the checkout link, set Success URL to:
  *    https://toastyy.art/store/?thanks=1
  * 5. For the on-page overlay, allow toastyy.art under Settings → Embedding.
+ * 6. Optional manageUrl (Polar Customer Portal) shows as "Manage" when the visitor
+ *    is signed into toastyy.art — opens in a new tab for receipts / VST downloads.
  *
  * Leave checkoutUrl empty to show the card as "Soon".
- * Only https://buy.polar.sh (and polar.sh) links are treated as buy buttons.
+ * Only https://buy.polar.sh / https://polar.sh links are treated as buy/manage buttons.
  */
 window.STORE_CATALOG = {
   headline: "Shop",
-  blurb: "Digital goods from Toastyy. The player stays on this page while you check out.",
+  blurb: "",
   products: [
     {
-      id: "crnch-vst",
+      id: "crnch",
       title: "CRNCH Vst",
       tag: "Download",
       description: "CRNCH Vst from Toastyy Records — pay once, download stays yours.",
       priceLabel: "$5.99",
-      checkoutUrl: "https://buy.polar.sh/polar_cl_uuATGL2M2Sc55VV4MxwAo050uiSqsUsspduo63KMo92"
-    },
-    {
-      id: "support",
-      title: "Support toastyy.art",
-      tag: "Pay what you want",
-      description: "Chip in for hosting, the games, and the next track.",
-      priceLabel: "You pick",
-      checkoutUrl: ""
+      checkoutUrl: "https://buy.polar.sh/polar_cl_uuATGL2M2Sc55VV4MxwAo050uiSqsUsspduo63KMo92",
+      manageUrl: "https://polar.sh/toastyy-records/portal"
     }
   ]
 };

@@ -98,8 +98,14 @@ jobs:
           store_dir.mkdir(parents=True, exist_ok=True)
           (store_dir / "index.html").write_text(shell_subpath_html, encoding="utf-8")
           PY
+          # 6. Public plugin version manifest for CRNCH / future VSTs
+          if [ ! -f dist/versions.json ]; then
+            echo "Missing dist/versions.json (expected from toastyy-home root)" >&2
+            exit 1
+          fi
           touch dist/.nojekyll
-          ls -la dist dist/fly-fishing dist/petes-pretzels
+          ls -la dist dist/fly-fishing dist/petes-pretzels dist/store
+          ls -la dist/versions.json
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
