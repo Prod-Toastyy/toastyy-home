@@ -1,0 +1,36 @@
+/* Shop catalog for /store/
+ *
+ * Polar checkout:
+ * 1. Create the product in https://polar.sh
+ * 2. Catalog → Checkout Links → create a link for that product
+ *    (https://buy.polar.sh/polar_cl_...)
+ * 3. Paste that URL into checkoutUrl. The price label is whatever you want shown on the card.
+ * 4. On the checkout link, set Success URL to:
+ *    https://toastyy.art/store/?thanks=1
+ * 5. For the on-page overlay, allow toastyy.art under Settings → Embedding.
+ *
+ * Leave checkoutUrl empty to show the card as "Soon".
+ * Only https://buy.polar.sh (and polar.sh) links are treated as buy buttons.
+ */
+window.STORE_CATALOG = {
+  headline: "Shop",
+  blurb: "Digital goods from Toastyy. The player stays on this page while you check out.",
+  products: [
+    {
+      id: "crnch-vst",
+      title: "CRNCH Vst",
+      tag: "Download",
+      description: "CRNCH Vst from Toastyy Records — pay once, download stays yours.",
+      priceLabel: "$5.99",
+      checkoutUrl: "https://buy.polar.sh/polar_cl_uuATGL2M2Sc55VV4MxwAo050uiSqsUsspduo63KMo92"
+    },
+    {
+      id: "support",
+      title: "Support toastyy.art",
+      tag: "Pay what you want",
+      description: "Chip in for hosting, the games, and the next track.",
+      priceLabel: "You pick",
+      checkoutUrl: ""
+    }
+  ]
+};
