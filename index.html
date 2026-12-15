@@ -54,9 +54,54 @@
       display: flex;
     }
 
+    html.shell-mode-store #home-launches {
+      display: none;
+    }
+
     html.shell-mode-store a[data-toastyy-route="store"] {
       color: var(--accent);
       border-color: var(--accent);
+    }
+
+    #home-launches {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: min(100%, 520px);
+      margin: 0 auto 6px;
+    }
+
+    .home-launch {
+      box-sizing: border-box;
+      min-width: 150px;
+      flex: 1 1 150px;
+      border: 1px solid var(--border);
+      color: var(--fg);
+      text-decoration: none;
+      padding: 8px 10px;
+      text-align: left;
+      background: color-mix(in srgb, var(--bg) 88%, #000 12%);
+    }
+
+    .home-launch:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-launch-tag {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 4px;
+    }
+
+    .home-launch-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
     }
 
     .store-title {
@@ -102,6 +147,20 @@
       text-align: left;
     }
 
+    .store-card-art {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #c0c0c0;
+      line-height: 0;
+      overflow: hidden;
+    }
+
+    .store-card-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
     .store-card-tag {
       font-size: 11px;
       letter-spacing: 0.12em;
@@ -134,10 +193,10 @@
 
     .store-actions {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+      min-width: 108px;
     }
 
     .store-buy,
@@ -163,11 +222,26 @@
     .store-manage {
       border-color: var(--border);
       color: color-mix(in srgb, var(--fg) 78%, var(--accent) 22%);
+      text-align: center;
     }
 
     .store-soon {
       border-color: var(--border);
       color: color-mix(in srgb, var(--fg) 50%, var(--border) 50%);
+    }
+
+    .store-update {
+      display: none;
+      margin: 0;
+      border: 1px solid var(--accent);
+      padding: 7px 9px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--accent);
+    }
+
+    .store-update.is-on {
+      display: block;
     }
 
     .home-cart {
@@ -300,8 +374,7 @@
       opacity: 0.75;
     }
 
-    .home-cart-checkout,
-    .home-cart-checkout:disabled {
+    .home-cart-checkout {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -325,7 +398,7 @@
       color: var(--fg);
     }
 
-    .home-cart-checkout:disabled {
+    .home-cart-checkout.is-disabled {
       opacity: 0.45;
       cursor: default;
       pointer-events: none;
@@ -1545,9 +1618,8 @@
       >&gt; CART <span id="cart-count" class="home-cart-count" aria-hidden="true">0</span></button>
       <div id="cart-menu" class="home-cart-menu" aria-hidden="true">
         <div id="cart-items"></div>
-        <p class="home-cart-fine">Checkout is hosted by Polar. They handle tax and email the receipt and download.</p>
-        <a id="cart-checkout" class="home-cart-checkout" href="#" hidden>Checkout</a>
-        <button type="button" id="cart-checkout-disabled" class="home-cart-checkout" disabled>Cart empty</button>
+        <p class="home-cart-fine">Sign in before checkout so you can recover downloads with Manage. Checkout is hosted by Polar — they handle tax and email the receipt.</p>
+        <div id="cart-checkout-slot"></div>
       </div>
     </div>
     <button type="button" id="btn-open-auth" class="home-auth-btn" title="Sign in to sync unlocked game themes">&gt; LOGIN</button>
@@ -1587,6 +1659,21 @@
       <h1 id="store-headline" class="store-title">Shop</h1>
       <p id="store-blurb" class="store-blurb"></p>
       <div id="store-grid" class="store-grid"></div>
+    </section>
+
+    <section id="home-launches" aria-label="Play">
+      <a class="home-launch" href="/petes-pretzels/" data-toastyy-route="pretzels">
+        <span class="home-launch-tag">Game</span>
+        <span class="home-launch-title">Pete's Pretzels</span>
+      </a>
+      <a class="home-launch" href="/fly-fishing/" data-toastyy-route="fishing">
+        <span class="home-launch-tag">Game</span>
+        <span class="home-launch-title">Fly Fishing</span>
+      </a>
+      <a class="home-launch" href="/store/" data-toastyy-route="store">
+        <span class="home-launch-tag">Shop</span>
+        <span class="home-launch-title">CRNCH Vst</span>
+      </a>
     </section>
 
     <div id="toast-music-wrap" aria-label="Pocket MP3 Player">
@@ -1695,14 +1782,22 @@
         <button type="button" id="btn-close-info" class="toast-btn">Close</button>
       </div>
       <div class="toast-modal-body">
-        <p>Beats, tracks, and browser games by Toastyy.</p>
+        <p>Beats, tracks, browser games, and CRNCH Vst by Toastyy.</p>
         <div class="info-row">
           <span class="info-label">Email</span>
           <a href="mailto:toastyyrecords@gmail.com">toastyyrecords@gmail.com</a>
         </div>
         <div class="info-row">
+          <span class="info-label">Support</span>
+          <a href="mailto:nate@toastyy.art">nate@toastyy.art</a>
+        </div>
+        <div class="info-row">
           <span class="info-label">SoundCloud</span>
           <a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener noreferrer">soundcloud.com/cheftoasty</a>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Store</span>
+          <a href="/store/" data-toastyy-route="store">toastyy.art/store</a>
         </div>
       </div>
     </div>
@@ -2302,6 +2397,7 @@
       }
 
       if (authBtn) authBtn.addEventListener("click", openAuthModal);
+      window.addEventListener("toastyy-open-auth", openAuthModal);
       if (authCloseBtn) authCloseBtn.addEventListener("click", closeAuthModal);
       if (authModal) {
         authModal.addEventListener("click", (e) => {
