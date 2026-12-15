@@ -80,6 +80,7 @@
   function getRouteHref(route) {
     const useRelative = isUnifiedOrigin();
     if (route === "home") return useRelative ? "/" : "https://toastyy.art/";
+    if (route === "store") return useRelative ? "/store/" : "https://toastyy.art/store/";
     const site = SITES.find((s) => s.id === route);
     if (!site) return useRelative ? "/" : "https://toastyy.art/";
     return useRelative ? site.path : site.url;
@@ -96,6 +97,7 @@
       const p = u.pathname.replace(/\/+$/, "") || "/";
       if (p === "/fly-fishing" || p === "/fly-fishing/index.html" || p === "/fly-fishing/game.html") return "fishing";
       if (p === "/petes-pretzels" || p === "/petes-pretzels/index.html" || p === "/petes-pretzels/game.html") return "pretzels";
+      if (p === "/store" || p === "/store/index.html") return "store";
       if ((p === "/" || p === "/index.html") && (host === "toastyy.art" || host === "www.toastyy.art" || sameOrigin)) return "home";
     } catch (_) {}
     return null;
@@ -1129,6 +1131,7 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
       `<div class="tb-nav">` +
         `<a class="tb-brand${current === "home" ? " is-current" : ""}" data-toastyy-route="home" href="${getRouteHref("home")}">toastyy.art</a>` +
         `<div class="tb-menu"><button type="button" class="tb-games">Games ▾</button><div class="tb-pop">${links}</div></div>` +
+        `<a href="${getRouteHref("store")}" data-toastyy-route="store" class="${current === "store" ? "is-current" : ""}">Store</a>` +
         `<a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener">My Music</a>` +
       `</div>` +
       `<span class="tb-spacer"></span>` +

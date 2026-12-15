@@ -97,6 +97,9 @@ jobs:
           Path("dist/fly-fishing/index.html").write_text(shell_subpath_html, encoding="utf-8")
           Path("dist/petes-pretzels/index.html").write_text(shell_subpath_html, encoding="utf-8")
           Path("dist/404.html").write_text(shell_subpath_html, encoding="utf-8")
+          store_dir = Path("dist/store")
+          store_dir.mkdir(parents=True, exist_ok=True)
+          (store_dir / "index.html").write_text(shell_subpath_html, encoding="utf-8")
           PY
           touch dist/.nojekyll
           ls -la dist dist/fly-fishing dist/petes-pretzels

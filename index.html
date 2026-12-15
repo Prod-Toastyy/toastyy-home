@@ -10,6 +10,8 @@
       var q = (location.search || "").toLowerCase();
       if (/^\/(fly-fishing|petes-pretzels)(\/|$)/.test(p) || /[?&]go=(fishing|fly-fishing|pretzels|petes-pretzels)\b/.test(q)) {
         document.documentElement.classList.add("shell-mode-game");
+      } else if (/^\/store(\/|$)/.test(p) || /[?&]go=store\b/.test(q)) {
+        document.documentElement.classList.add("shell-mode-store");
       }
     })();
   </script>
@@ -36,6 +38,133 @@
     html:not(.shell-mode-game) #toastyy-bar,
     html:not(.shell-mode-game) #shell-game-stage {
       display: none !important;
+    }
+
+    #store-panel {
+      display: none;
+      width: 100%;
+      max-width: 720px;
+      text-align: left;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    html.shell-mode-store #store-panel {
+      display: flex;
+    }
+
+    html.shell-mode-store a[data-toastyy-route="store"] {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .store-kicker {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .store-title {
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      font-weight: 650;
+    }
+
+    .store-blurb,
+    .store-fine {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .store-fine {
+      font-size: 11px;
+      opacity: 0.75;
+    }
+
+    .store-thanks {
+      display: none;
+      border: 1px solid var(--accent);
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .store-thanks.is-on {
+      display: block;
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .store-card {
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 86%, #000 14%);
+      padding: 12px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .store-card-tag {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .store-card h2 {
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .store-card p {
+      font-size: 13px;
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .store-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .store-price {
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .store-buy,
+    .store-soon {
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.2;
+      text-decoration: none;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: transparent;
+      padding: 7px 10px;
+    }
+
+    .store-buy:hover {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--fg);
+    }
+
+    .store-soon {
+      border-color: var(--border);
+      color: color-mix(in srgb, var(--fg) 50%, var(--border) 50%);
+    }
+
+    @media (min-width: 700px) {
+      .store-grid {
+        grid-template-columns: 1fr 1fr;
+      }
     }
 
     #shell-home-view {
@@ -1244,8 +1373,18 @@
         </div>
       </div>
 
+      <a href="/store/" data-toastyy-route="store">Store</a>
       <button type="button" id="btn-open-info" class="nav-link-btn">Info</button>
     </nav>
+
+    <section id="store-panel" aria-label="Shop">
+      <p id="store-thanks" class="store-thanks" role="status"></p>
+      <p class="store-kicker">toastyy.art</p>
+      <h1 id="store-headline" class="store-title">Shop</h1>
+      <p id="store-blurb" class="store-blurb"></p>
+      <div id="store-grid" class="store-grid"></div>
+      <p class="store-fine">Checkout is hosted by Polar. They handle tax and email the receipt and download.</p>
+    </section>
 
     <div id="toast-music-wrap" aria-label="Pocket MP3 Player">
       <div class="ipod-lcd-screen">
@@ -2190,6 +2329,8 @@
       }
     })();
   </script>
+  <script src="store-data.js"></script>
+  <script src="store.js"></script>
   <script src="home-player.js"></script>
 </body>
 </html>

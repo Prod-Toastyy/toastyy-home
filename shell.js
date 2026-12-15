@@ -1,6 +1,6 @@
 /* shell.js — Persistent Continuous Shell for toastyy.art
  *
- * Hosts Home (`/`), Fly Fishing (`/fly-fishing/`), and Pete's Pretzels (`/petes-pretzels/`)
+ * Hosts Home (`/`), the Shop (`/store/`), Fly Fishing (`/fly-fishing/`), and Pete's Pretzels (`/petes-pretzels/`)
  * under one continuous page lifecycle so:
  * - Music (`#toast-audio` + Web Audio FX/XY graph in `music-deck.js`) NEVER stops or hiccups on navigation
  * - Active UI theme, FX mode, and dev unlock stay synchronized across all 3 views
@@ -16,6 +16,12 @@
       id: "home",
       path: "/",
       title: "Toastyy — toastyy.art",
+      favicon: DEFAULT_FAVICON
+    },
+    store: {
+      id: "store",
+      path: "/store/",
+      title: "Shop — toastyy.art",
       favicon: DEFAULT_FAVICON
     },
     fishing: {
@@ -40,10 +46,12 @@
       const go = (params.get("go") || "").toLowerCase();
       if (go === "fishing" || go === "fly-fishing") return "fishing";
       if (go === "pretzels" || go === "petes-pretzels") return "pretzels";
+      if (go === "store" || go === "shop") return "store";
     } catch (_) {}
     const p = (location.pathname || "/").toLowerCase();
     if (/^\/fly-fishing(\/|$)/.test(p)) return "fishing";
     if (/^\/petes-pretzels(\/|$)/.test(p)) return "pretzels";
+    if (/^\/store(\/|$)/.test(p)) return "store";
     return "home";
   }
 
@@ -115,7 +123,8 @@
   }
 
   function pushPulseToActiveTarget(sample) {
-    if (currentRoute === "home") {
+    const pageCfg = ROUTES[currentRoute];
+    if (!pageCfg || !pageCfg.frameSrc) {
       if (window.ToastyyFX && typeof window.ToastyyFX.setAudioPulse === "function") {
         window.ToastyyFX.setAudioPulse(sample);
       }
@@ -134,7 +143,7 @@
   function applyRouteView(route, { pushHistory = true, replaceHistory = false } = {}) {
     const target = ROUTES[route] ? route : "home";
     const cfg = ROUTES[target];
-    const isGame = target !== "home";
+    const isGame = Boolean(cfg.frameSrc);
 
     // If navigating away from a running game, flush its save cleanly
     if (loadedGameRoute && loadedGameRoute !== target) {
@@ -143,6 +152,7 @@
 
     currentRoute = target;
     document.documentElement.classList.toggle("shell-mode-game", isGame);
+    document.documentElement.classList.toggle("shell-mode-store", target === "store");
 
     if (window.ToastyyFX) {
       if (typeof window.ToastyyFX.setCurrentRoute === "function") {
@@ -216,12 +226,13 @@
     },
 
     isHomeActive() {
-      return currentRoute === "home";
+      const cfg = ROUTES[currentRoute];
+      return !cfg || !cfg.frameSrc;
     },
 
     navigate(route, opts = {}) {
       const target = ROUTES[route] ? route : "home";
-      if (target === currentRoute && (target === "home" || loadedGameRoute === target)) {
+      if (target === currentRoute && (!ROUTES[target].frameSrc || loadedGameRoute === target)) {
         this.closeBarMenus();
         return;
       }
@@ -314,7 +325,7 @@
       frameEl = document.getElementById("shell-game-frame");
       if (frameEl) {
         frameEl.addEventListener("load", () => {
-          if (currentRoute === "home") return;
+          if (!ROUTES[currentRoute] || !ROUTES[currentRoute].frameSrc) return;
           try { frameEl.contentWindow.focus(); } catch (_) {}
           if (window.ToastyyMusicDeck && typeof window.ToastyyMusicDeck.refreshThemeColors === "function") {
             setTimeout(() => window.ToastyyMusicDeck.refreshThemeColors(), 40);
