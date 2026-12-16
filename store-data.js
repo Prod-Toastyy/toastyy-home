@@ -8,8 +8,8 @@
  * 4. On the checkout link, set Success URL to:
  *    https://toastyy.art/store/?thanks=1
  * 5. For the on-page overlay, allow toastyy.art under Settings → Embedding.
- * 6. Optional manageUrl (Polar Customer Portal) shows as "Manage" when the visitor
- *    is signed into toastyy.art — opens in a new tab for receipts / VST downloads.
+ * 6. Optional manageUrl (Polar Customer Portal) shows as "Manage purchases / re-download"
+ *    for everyone — opens in a new tab for receipts / downloads.
  *
  * Leave checkoutUrl empty to show the card as "Soon".
  * Only https://buy.polar.sh / https://polar.sh links are treated as buy/manage buttons.
@@ -17,6 +17,10 @@
 window.STORE_CATALOG = {
   headline: "Shop",
   blurb: "",
+  // TODO: replace with real support/refund copy for the store footer.
+  supportText: "TODO: support and refund policy goes here. Email",
+  // TODO: replace with the real support inbox.
+  supportEmail: "TODO:support@example.com",
   products: [
     {
       id: "crnch",

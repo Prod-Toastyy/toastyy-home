@@ -1,8 +1,7 @@
-/* Renders the /store/ catalog and a top-right Polar cart/checkout menu. */
+/* Renders the /store/ catalog with per-product Polar checkout links. */
 (() => {
   const CART_KEY = "toastyy_cart_v1";
   const OWNED_KEY = "toastyy_owned_v1";
-  const PENDING_KEY = "toastyy_store_pending_v1";
   const SEEN_KEY = "toastyy_plugin_seen_v1";
   const VERSIONS_URL = "/versions.json";
   const thanksPending = /(?:^|[?&])thanks=1(?:&|$)/.test(location.search || "");
@@ -15,9 +14,12 @@
     }
   })();
   let unsubscribeAuth = null;
-  let cartOpen = false;
   /** @type {Record<string, {version: string, url: string}>} */
   let pluginVersions = {};
+
+  try {
+    localStorage.removeItem(CART_KEY);
+  } catch (_) {}
 
   function catalog() {
     const data = window.STORE_CATALOG;
@@ -51,40 +53,6 @@
 
   function currentUser() {
     return window.HomeAuth && window.HomeAuth.user ? window.HomeAuth.user : null;
-  }
-
-  function isSignedIn() {
-    if (currentUser()) return true;
-    try {
-      const raw = localStorage.getItem("toastyy_auth_v1");
-      return Boolean(raw && raw.length > 20);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function requestLogin(pending) {
-    if (pending) {
-      try {
-        sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
-      } catch (_) {}
-    }
-    window.dispatchEvent(new CustomEvent("toastyy-open-auth"));
-  }
-
-  function readPending() {
-    try {
-      const raw = sessionStorage.getItem(PENDING_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function clearPending() {
-    try {
-      sessionStorage.removeItem(PENDING_KEY);
-    } catch (_) {}
   }
 
   function readOwnedMap() {
@@ -205,25 +173,6 @@
     writeOwnedMap(map);
   }
 
-  function readCart() {
-    try {
-      const raw = localStorage.getItem(CART_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .map((id) => String(id || "").trim())
-        .filter((id, index, list) => id && list.indexOf(id) === index && productById(id) && polarUrl(productById(id).checkoutUrl));
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeCart(ids) {
-    try {
-      localStorage.setItem(CART_KEY, JSON.stringify(ids));
-    } catch (_) {}
-  }
-
   function checkoutHref(product) {
     const base = polarUrl(product && product.checkoutUrl);
     if (!base) return "";
@@ -237,130 +186,36 @@
     }
   }
 
+  function firstManageUrl() {
+    const products = catalog().products || [];
+    for (let i = 0; i < products.length; i += 1) {
+      const href = polarUrl(products[i] && products[i].manageUrl);
+      if (href) return href;
+    }
+    return "";
+  }
+
+  function initPolarEmbed() {
+    try {
+      window.Polar?.EmbedCheckout?.init();
+    } catch (_) {}
+  }
+
   function loadPolar() {
-    if (document.querySelector("script[data-toastyy-polar]")) return;
+    const existing = document.querySelector("script[data-toastyy-polar]");
+    if (existing) {
+      initPolarEmbed();
+      return;
+    }
     const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/@polar-sh/checkout@0.1/dist/embed.global.js";
+    script.src = "https://cdn.jsdelivr.net/npm/@polar-sh/checkout@0.1.15/dist/embed.global.js";
+    script.integrity = "sha384-cahoDBb6jqcy/nI95rzv3Y/qHhTMk6K/P23HB8wK8Exw/CWv659cFJycoxNkEjEs";
+    script.crossOrigin = "anonymous";
     script.defer = true;
     script.dataset.autoInit = "";
     script.dataset.toastyyPolar = "1";
+    script.onload = () => initPolarEmbed();
     document.head.appendChild(script);
-  }
-
-  function setCartOpen(open) {
-    cartOpen = Boolean(open);
-    const btn = document.getElementById("btn-open-cart");
-    const menu = document.getElementById("cart-menu");
-    if (btn) btn.setAttribute("aria-expanded", cartOpen ? "true" : "false");
-    if (menu) {
-      menu.classList.toggle("is-open", cartOpen);
-      menu.setAttribute("aria-hidden", cartOpen ? "false" : "true");
-    }
-  }
-
-  function startCheckout(productId) {
-    if (!currentUser()) {
-      requestLogin({ action: "checkout", productId });
-      return false;
-    }
-    const product = productById(productId);
-    const href = checkoutHref(product);
-    if (!href) return false;
-    loadPolar();
-    const link = document.createElement("a");
-    link.href = href;
-    link.dataset.polarCheckout = "";
-    link.dataset.polarCheckoutTheme = "dark";
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    return true;
-  }
-
-  function addToCart(productId, { open = false } = {}) {
-    if (!currentUser()) {
-      requestLogin({ action: "add", productId });
-      return false;
-    }
-    const product = productById(productId);
-    if (!product || !polarUrl(product.checkoutUrl)) return false;
-    const ids = readCart();
-    if (!ids.includes(productId)) ids.push(productId);
-    writeCart(ids);
-    render();
-    if (open) setCartOpen(true);
-    return true;
-  }
-
-  function removeFromCart(productId) {
-    writeCart(readCart().filter((id) => id !== productId));
-    render();
-  }
-
-  function renderCart() {
-    const itemsEl = document.getElementById("cart-items");
-    const countEl = document.getElementById("cart-count");
-    const slot = document.getElementById("cart-checkout-slot");
-    if (!itemsEl || !countEl || !slot) return;
-
-    const ids = readCart();
-    const items = ids.map((id) => productById(id)).filter(Boolean);
-    countEl.textContent = String(items.length);
-    countEl.classList.toggle("is-on", items.length > 0);
-    countEl.setAttribute("aria-hidden", items.length ? "false" : "true");
-
-    itemsEl.replaceChildren();
-    slot.replaceChildren();
-
-    if (!items.length) {
-      const empty = document.createElement("p");
-      empty.className = "home-cart-empty";
-      empty.textContent = "Cart is empty. Add CRNCH from the Shop.";
-      itemsEl.appendChild(empty);
-      return;
-    }
-
-    items.forEach((product) => {
-      const row = document.createElement("div");
-      row.className = "home-cart-item";
-      row.innerHTML =
-        `<div class="home-cart-item-top">` +
-          `<span class="home-cart-item-title">${escapeText(product.title || "Item")}</span>` +
-          `<span class="home-cart-item-price">${escapeText(product.priceLabel || "")}</span>` +
-        `</div>` +
-        `<span class="home-cart-item-meta">${escapeText(product.tag || "Digital")}</span>` +
-        `<button type="button" class="home-cart-remove" data-remove-id="${escapeText(product.id)}">Remove</button>`;
-      itemsEl.appendChild(row);
-    });
-
-    const buy = checkoutHref(items[0]);
-    if (buy && currentUser()) {
-      const checkout = document.createElement("a");
-      checkout.className = "home-cart-checkout";
-      checkout.id = "cart-checkout";
-      checkout.href = buy;
-      checkout.dataset.polarCheckout = "";
-      checkout.dataset.polarCheckoutTheme = "dark";
-      checkout.textContent = items.length > 1 ? `Checkout ${items[0].title}` : "Checkout";
-      slot.appendChild(checkout);
-      loadPolar();
-      return;
-    }
-
-    const gate = document.createElement("button");
-    gate.type = "button";
-    gate.className = "home-cart-checkout" + (currentUser() ? " is-disabled" : "");
-    gate.id = "cart-checkout-gate";
-    gate.textContent = currentUser() ? "Checkout unavailable" : "Sign in to checkout";
-    if (!currentUser()) {
-      gate.addEventListener("click", () => {
-        requestLogin({ action: "checkout", productId: items[0].id });
-      });
-    } else {
-      gate.disabled = true;
-    }
-    slot.appendChild(gate);
   }
 
   function renderStore() {
@@ -371,6 +226,7 @@
     const headline = document.getElementById("store-headline");
     const blurb = document.getElementById("store-blurb");
     const thanks = document.getElementById("store-thanks");
+    const support = document.getElementById("store-support");
     if (headline) headline.textContent = data.headline || "Shop";
     if (blurb) {
       const text = String(data.blurb || "").trim();
@@ -378,26 +234,31 @@
       blurb.hidden = !text;
     }
     if (thanks && thanksPending) {
-      thanks.textContent = currentUser()
-        ? "Payment received. Use Manage anytime to recover your download."
-        : "Payment received. Sign in with the same account to recover your download.";
+      const portal = firstManageUrl();
+      const manageBit = portal
+        ? ` <a class="store-thanks-link" href="${escapeText(portal)}" target="_blank" rel="noopener noreferrer">Manage purchases</a>.`
+        : " Manage purchases.";
+      thanks.innerHTML =
+        "Payment received. Polar emails your receipt and download. Lost it?" + manageBit;
       thanks.classList.add("is-on");
+      try {
+        history.replaceState(history.state, "", location.pathname);
+      } catch (_) {}
     } else if (thanks && updateFromPlugin) {
       const owned = currentUser() && ownsProduct(updateFromPlugin);
       thanks.textContent = owned
-        ? "Plugin update available. Use Manage to download the latest build."
+        ? "Plugin update available. Use Manage purchases to download the latest build."
         : currentUser()
-          ? "Sign-in works, but this account is not marked as owning that download yet. Use Manage after purchase, or open Manage if you already bought it."
-          : "Update link from CRNCH — sign in to Manage your download.";
+          ? "Sign-in works, but this account is not marked as owning that download yet. Use Manage purchases after purchase, or open Manage purchases if you already bought it."
+          : "Update link opened — sign in to Manage purchases for your download.";
       thanks.classList.add("is-on");
     }
 
-    const inCart = new Set(readCart());
     let hasCheckout = false;
     grid.replaceChildren();
     data.products.forEach((product) => {
       if (!product || product.hidden) return;
-      const buy = polarUrl(product.checkoutUrl);
+      const buy = checkoutHref(product);
       const manage = polarUrl(product.manageUrl);
       if (buy) hasCheckout = true;
       const card = document.createElement("article");
@@ -407,16 +268,13 @@
         : "<span></span>";
       let actions = "";
       if (buy) {
-        if (inCart.has(product.id)) {
-          actions += `<button type="button" class="store-buy" data-checkout-id="${escapeText(product.id)}">Checkout</button>`;
-        } else {
-          actions += `<button type="button" class="store-buy" data-add-id="${escapeText(product.id)}">Add to cart</button>`;
-        }
+        const label = product.priceLabel ? `Buy - ${product.priceLabel}` : "Buy";
+        actions += `<a class="store-buy" href="${escapeText(buy)}" data-polar-checkout data-polar-checkout-theme="dark">${escapeText(label)}</a>`;
       }
       const update = updateInfoFor(product.id);
       const manageHref = (update && update.url) || manage;
-      if (currentUser() && manageHref && ownsProduct(product.id)) {
-        actions += `<a class="store-manage" href="${escapeText(manageHref)}" target="_blank" rel="noopener noreferrer" data-seen-id="${escapeText(product.id)}" data-seen-version="${escapeText((update && update.version) || seenVersionFor(product.id) || "")}">Manage</a>`;
+      if (manageHref) {
+        actions += `<a class="store-manage" href="${escapeText(manageHref)}" target="_blank" rel="noopener noreferrer" data-seen-id="${escapeText(product.id)}" data-seen-version="${escapeText((update && update.version) || seenVersionFor(product.id) || "")}">Manage purchases / re-download</a>`;
       }
       if (!actions) {
         actions = `<span class="store-soon">Soon</span>`;
@@ -429,7 +287,7 @@
         art = `<div class="store-card-art" aria-hidden="true">${product.artSvg}</div>`;
       }
       const updateBanner = update
-        ? `<p class="store-update is-on" role="status">New update available — v${escapeText(update.version)}. Grab it from Manage.</p>`
+        ? `<p class="store-update is-on" role="status">New update available — v${escapeText(update.version)}. Grab it from Manage purchases.</p>`
         : "";
       card.innerHTML =
         art +
@@ -447,89 +305,54 @@
       empty.textContent = "Nothing listed right now.";
       grid.appendChild(empty);
     }
-    if (hasCheckout) loadPolar();
+
+    if (support) {
+      const supportText = String(data.supportText || "").trim();
+      const supportEmail = String(data.supportEmail || "").trim();
+      if (supportText || supportEmail) {
+        let html = escapeText(supportText);
+        if (supportEmail) {
+          const mail = escapeText(supportEmail);
+          const mailLink = `<a href="mailto:${mail}">${mail}</a>`;
+          html = html ? `${html} ${mailLink}` : mailLink;
+        }
+        support.innerHTML = html;
+        support.hidden = false;
+      } else {
+        support.replaceChildren();
+        support.hidden = true;
+      }
+    }
+
+    if (hasCheckout) {
+      loadPolar();
+      initPolarEmbed();
+    }
   }
 
   function render() {
     renderStore();
-    renderCart();
-  }
-
-  function resumePending() {
-    if (!currentUser()) return;
-    const pending = readPending();
-    if (!pending || !pending.productId) return;
-    clearPending();
-    if (pending.action === "checkout") {
-      addToCart(pending.productId, { open: false });
-      startCheckout(pending.productId);
-      return;
-    }
-    if (pending.action === "add") {
-      addToCart(pending.productId, { open: false });
-    }
   }
 
   function claimThanksPurchase() {
     if (!thanksPending) return;
-    const ids = readCart();
-    if (currentUser()) {
-      markOwned(ids.length ? ids : ["crnch"]);
-      writeCart([]);
-    }
+    if (!currentUser()) return;
+    const ids = (catalog().products || [])
+      .filter((p) => p && !p.hidden && polarUrl(p.checkoutUrl))
+      .map((p) => p.id);
+    if (ids.length) markOwned(ids);
   }
 
   function bindUi() {
-    const cartBtn = document.getElementById("btn-open-cart");
-    const cartRoot = document.getElementById("home-cart");
     const grid = document.getElementById("store-grid");
-    const itemsEl = document.getElementById("cart-items");
-    if (cartBtn) {
-      cartBtn.addEventListener("click", (event) => {
-        event.stopPropagation();
-        setCartOpen(!cartOpen);
-      });
-    }
-
-    if (grid) {
-      grid.addEventListener("click", (event) => {
-        const addBtn = event.target.closest("[data-add-id]");
-        if (addBtn && grid.contains(addBtn)) {
-          event.stopPropagation();
-          addToCart(addBtn.getAttribute("data-add-id"), { open: false });
-          return;
-        }
-        const checkoutBtn = event.target.closest("[data-checkout-id]");
-        if (checkoutBtn && grid.contains(checkoutBtn)) {
-          event.stopPropagation();
-          startCheckout(checkoutBtn.getAttribute("data-checkout-id"));
-          return;
-        }
-        const manageLink = event.target.closest("[data-seen-id]");
-        if (manageLink && grid.contains(manageLink)) {
-          const id = manageLink.getAttribute("data-seen-id");
-          const ver = manageLink.getAttribute("data-seen-version");
-          if (id && ver) markSeenVersion(id, ver);
-        }
-      });
-    }
-
-    if (itemsEl) {
-      itemsEl.addEventListener("click", (event) => {
-        const btn = event.target.closest("[data-remove-id]");
-        if (!btn || !itemsEl.contains(btn)) return;
-        removeFromCart(btn.getAttribute("data-remove-id"));
-      });
-    }
-
-    document.addEventListener("click", (event) => {
-      if (!cartOpen || !cartRoot) return;
-      if (cartRoot.contains(event.target)) return;
-      setCartOpen(false);
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && cartOpen) setCartOpen(false);
+    if (!grid) return;
+    grid.addEventListener("click", (event) => {
+      const manageLink = event.target.closest("[data-seen-id]");
+      if (manageLink && grid.contains(manageLink)) {
+        const id = manageLink.getAttribute("data-seen-id");
+        const ver = manageLink.getAttribute("data-seen-version");
+        if (id && ver) markSeenVersion(id, ver);
+      }
     });
   }
 
@@ -538,7 +361,6 @@
     const onAuth = () => {
       claimThanksPurchase();
       render();
-      resumePending();
     };
     const auth = window.HomeAuth;
     if (auth && typeof auth.subscribe === "function") {
@@ -552,7 +374,6 @@
     bindAuth();
     claimThanksPurchase();
     render();
-    resumePending();
     loadVersions().then(() => {
       render();
     });
