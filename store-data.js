@@ -17,10 +17,8 @@
 window.STORE_CATALOG = {
   headline: "Shop",
   blurb: "",
-  // TODO: replace with real support/refund copy for the store footer.
-  supportText: "TODO: support and refund policy goes here. Email",
-  // TODO: replace with the real support inbox.
-  supportEmail: "TODO:support@example.com",
+  supportText: "No refunds on digital downloads.",
+  supportEmail: "",
   products: [
     {
       id: "crnch",
