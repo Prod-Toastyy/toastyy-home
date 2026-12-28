@@ -1130,7 +1130,7 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
     bar.innerHTML =
       `<div class="tb-nav">` +
         `<a class="tb-brand${current === "home" ? " is-current" : ""}" data-toastyy-route="home" href="${getRouteHref("home")}">toastyy.art</a>` +
-        `<div class="tb-menu"><button type="button" class="tb-games">Games ▾</button><div class="tb-pop">${links}</div></div>` +
+        `<div class="tb-menu"><button type="button" class="tb-games">Games ▾</button><div class="tb-pop">${links}<a href="/wing-hero/">Wing Hero</a></div></div>` +
         `<a href="${getRouteHref("store")}" data-toastyy-route="store" class="${current === "store" ? "is-current" : ""}">Store</a>` +
         `<a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener">My Music</a>` +
       `</div>` +
