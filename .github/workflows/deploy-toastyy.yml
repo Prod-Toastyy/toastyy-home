@@ -107,6 +107,19 @@ jobs:
           ls -la dist dist/fly-fishing dist/petes-pretzels dist/store
           ls -la dist/versions.json
 
+      # Wing Hero (Godot web build). Uploaded as a release file by tools/deploy_web.sh in the wing-hero repo.
+      # A missing or broken build only skips the game; the rest of the site still deploys.
+      - name: Add wing-hero
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download wing-hero-web -R "$GITHUB_REPOSITORY" -p wing-hero-web.zip -D wing-hero-tmp
+          unzip -q wing-hero-tmp/wing-hero-web.zip -d wing-hero-tmp/site
+          test -s wing-hero-tmp/site/index.html
+          mv wing-hero-tmp/site dist/wing-hero
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
