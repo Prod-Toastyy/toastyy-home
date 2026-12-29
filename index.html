@@ -54,7 +54,7 @@
       display: flex;
     }
 
-    html.shell-mode-store #home-launches {
+    #home-launches[hidden] {
       display: none;
     }
 
@@ -330,70 +330,9 @@
 
     .links > a:hover,
     .links > button.nav-link-btn:hover,
-    .games-dropdown:hover .games-dropbtn,
-    .games-dropdown:focus-within .games-dropbtn {
+    .games-dropbtn[aria-expanded="true"] {
       color: var(--accent);
       border-color: var(--accent);
-    }
-
-    /* Hover dropdown for Games */
-    .games-dropdown {
-      position: relative;
-      display: inline-block;
-    }
-
-    .games-dropdown-menu {
-      display: none;
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      padding-top: 8px;
-      min-width: 210px;
-      z-index: 15;
-    }
-
-    .games-dropdown:hover .games-dropdown-menu,
-    .games-dropdown:focus-within .games-dropdown-menu {
-      display: block;
-    }
-
-    .games-dropdown-box {
-      background: color-mix(in srgb, var(--bg) 92%, #000000 8%);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
-    }
-
-    .games-dropdown-box a,
-    .games-dropdown-box span.future-game-item {
-      display: block;
-      padding: 7px 10px;
-      border-radius: 5px;
-      font-size: 13.5px;
-      text-align: left;
-      text-decoration: none;
-      border-bottom: none;
-    }
-
-    .games-dropdown-box a {
-      color: var(--fg);
-    }
-
-    .games-dropdown-box a:hover {
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      color: var(--accent);
-    }
-
-    .games-dropdown-box span.future-game-item {
-      color: var(--fg);
-      opacity: 0.6;
-      font-size: 12px;
-      cursor: default;
     }
 
     /* Info Pop-Up Card */
@@ -1366,13 +1305,6 @@
         padding: 4px 2px;
       }
 
-      .games-dropdown-menu {
-        left: 50%;
-        transform: translateX(-50%);
-        min-width: 190px;
-        max-width: calc(100vw - 24px);
-      }
-
       #toast-music-wrap {
         max-width: 304px;
         margin-top: 6px;
@@ -1478,31 +1410,13 @@
     <nav class="links" aria-label="Main Menu">
       <a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener noreferrer">My Music</a>
 
-      <div class="games-dropdown">
-        <button type="button" class="games-dropbtn" aria-haspopup="true">Games ▾</button>
-        <div class="games-dropdown-menu" role="menu">
-          <div class="games-dropdown-box">
-            <a href="/petes-pretzels/" data-toastyy-route="pretzels">Pete's Pretzels</a>
-            <a href="/fly-fishing/" data-toastyy-route="fishing">Fly Fishing</a>
-            <a href="/wing-hero/">Wing Hero</a>
-            <span class="future-game-item">More Games — Coming Soon</span>
-          </div>
-        </div>
-      </div>
+      <button type="button" id="btn-games" class="games-dropbtn" aria-expanded="false" aria-controls="home-launches">Games ▾</button>
 
       <a href="/store/" data-toastyy-route="store">Store</a>
       <button type="button" id="btn-open-info" class="nav-link-btn">Info</button>
     </nav>
 
-    <section id="store-panel" aria-label="Shop">
-      <p id="store-thanks" class="store-thanks" role="status"></p>
-      <h1 id="store-headline" class="store-title">Shop</h1>
-      <p id="store-blurb" class="store-blurb"></p>
-      <div id="store-grid" class="store-grid"></div>
-      <p id="store-support" class="store-support" hidden></p>
-    </section>
-
-    <section id="home-launches" aria-label="Play">
+    <section id="home-launches" aria-label="Games" hidden>
       <a class="home-launch" href="/petes-pretzels/" data-toastyy-route="pretzels">
         <span class="home-launch-tag">Game</span>
         <span class="home-launch-title">Pete's Pretzels</span>
@@ -1511,10 +1425,18 @@
         <span class="home-launch-tag">Game</span>
         <span class="home-launch-title">Fly Fishing</span>
       </a>
-      <a class="home-launch" href="/store/" data-toastyy-route="store">
-        <span class="home-launch-tag">Shop</span>
-        <span class="home-launch-title">CRNCH Vst</span>
+      <a class="home-launch" href="/wing-hero/">
+        <span class="home-launch-tag">Game</span>
+        <span class="home-launch-title">Wing Hero</span>
       </a>
+    </section>
+
+    <section id="store-panel" aria-label="Shop">
+      <p id="store-thanks" class="store-thanks" role="status"></p>
+      <h1 id="store-headline" class="store-title">Shop</h1>
+      <p id="store-blurb" class="store-blurb"></p>
+      <div id="store-grid" class="store-grid"></div>
+      <p id="store-support" class="store-support" hidden></p>
     </section>
 
     <div id="toast-music-wrap" aria-label="Pocket MP3 Player">
@@ -1814,6 +1736,18 @@
   </div>
 
   <script>
+    (() => {
+      const btn = document.getElementById("btn-games");
+      const boxes = document.getElementById("home-launches");
+      const show = (on) => {
+        boxes.hidden = !on;
+        btn.setAttribute("aria-expanded", String(on));
+      };
+      btn.addEventListener("click", () => show(boxes.hidden));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
+      window.addEventListener("toastyy-route-change", () => show(false));
+    })();
+
     (() => {
       const modal = document.getElementById("toast-info-modal");
       const openBtn = document.getElementById("btn-open-info");
