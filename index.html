@@ -2168,18 +2168,19 @@
         }
 
         if (reason === "secret_unlocked") {
-          setAuthFeedback("All game themes earned — Secret Northern Lights theme unlocked!");
+          setAuthFeedback("Every achievement in all three games — Secret Northern Lights theme unlocked!");
         }
       }
 
-      function openAuthModal() {
+      function openAuthModal(e) {
+        const wantsSignup = Boolean(e && e.detail && e.detail.view === "signup");
         if (!authModal) return;
         setAuthFeedback("");
         if (window.HomeAuth) {
           window.HomeAuth.init();
           if (window.HomeAuth.inRecoveryMode) setAuthView("recovery");
           else if (window.HomeAuth.user) setAuthView("account");
-          else setAuthView("guest");
+          else setAuthView(wantsSignup ? "signup" : "guest");
           renderAuthUI("open");
         }
         authModal.classList.add("open");

@@ -221,6 +221,10 @@
     }
   }
 
+  // Every achievement of every game: that is what the secret Northern Lights theme takes. Same numbers in Pete's main.js and Fly Fishing's company.js.
+  const ALL_ACHIEVEMENTS = { pretzels: 28, fishing: 20, wings: 12 };
+  const hasEveryAchievement = (a) => Object.keys(ALL_ACHIEVEMENTS).every((game) => new Set(a[game]).size >= ALL_ACHIEVEMENTS[game]);
+
   const HomeAuth = {
     FISHING_THEME_RULES,
     PRETZELS_THEME_RULES,
@@ -359,8 +363,7 @@
           this.achievements[k] = Array.isArray(parsed.achievements && parsed.achievements[k]) ? parsed.achievements[k] : [];
         }
         this.lastSyncedAt = Number(parsed.at) || 0;
-        const allEarned = ALL_FISHING_IDS.every((id) => this.fishingUnlocked.has(id)) &&
-          ALL_PRETZELS_IDS.every((id) => this.pretzelsUnlocked.has(id));
+        const allEarned = hasEveryAchievement(this.achievements);
         this._applySecretStatus(allEarned);
         return true;
       } catch (_) {
@@ -790,8 +793,7 @@
         }
         this.lastSyncedAt = Date.now();
 
-        const allEarned = ALL_FISHING_IDS.every((id) => this.fishingUnlocked.has(id)) &&
-          ALL_PRETZELS_IDS.every((id) => this.pretzelsUnlocked.has(id));
+        const allEarned = hasEveryAchievement(this.achievements);
         const wasSecret = this.secretUnlocked;
         this._applySecretStatus(allEarned);
         this._saveCachedUnlocks(this.user.id);

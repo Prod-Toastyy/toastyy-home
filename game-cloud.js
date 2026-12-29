@@ -5,7 +5,7 @@
  *   load(game, cb)         cb(json), cb("") = signed in but no save yet, cb(null) = error, offline or signed out
  *   store(game, json, cb)  cb(true) or cb(false)
  *   onChange(cb)           after a login, logout or account switch
- *   openLogin()
+ *   openLogin(view)                      view 'signup' opens the create account form, nothing opens the login
  * The game merges device and cloud saves itself. An answer never belongs to another account than the one that asked.
  */
 (function () {
@@ -71,6 +71,6 @@
     },
     // The game page is thrown away on navigation, so only the newest listener matters
     onChange(cb) { listener = typeof cb === "function" ? cb : null; },
-    openLogin() { window.dispatchEvent(new CustomEvent("toastyy-open-auth")); }
+    openLogin(view) { window.dispatchEvent(new CustomEvent("toastyy-open-auth", { detail: { view } })); }
   };
 })();
