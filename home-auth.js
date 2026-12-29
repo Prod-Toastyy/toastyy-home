@@ -116,19 +116,19 @@
   const WINGS_THEME_RULES = {
     "amber": { award: "first_day", label: "Wing Hero: Opening Day" },
     "wh-sauce": { award: "combo20", label: "Wing Hero: On Fire" },
-    "tide": { award: "crown", label: "Wing Hero: Perfect Day" },
-    "synth": { award: "rio", label: "Wing Hero: Passport" },
+    "tide": { award: "crown", zone: "lake", label: "Wing Hero: Perfect Day or Misty Lake" },
+    "synth": { award: "rio", zone: "coast", label: "Wing Hero: Passport or Sunset Coast" },
     "cloud": { award: "stars50", label: "Wing Hero: Star Chef" },
-    "storm": { award: "wings1000", label: "Wing Hero: Wing Machine" },
-    "velvet": { award: "combo50", label: "Wing Hero: Untouchable" },
+    "storm": { award: "wings1000", zone: "river", label: "Wing Hero: Wing Machine or Amber River" },
+    "velvet": { award: "combo50", zone: "river", label: "Wing Hero: Untouchable or Amber River" },
     "wh-moon": { award: "moon", label: "Wing Hero: Beat level 100" }
   };
   const ALL_WINGS_IDS = Object.keys(WINGS_THEME_RULES);
   const ALL_FISHING_IDS = Object.keys(FISHING_THEME_RULES);
   const ALL_PRETZELS_IDS = Object.keys(PRETZELS_THEME_RULES);
 
-  function computeFishingUnlockedIds(saveObj) {
-    if (!saveObj || typeof saveObj !== "object") return [];
+  function getFishingZones(saveObj) {
+    if (!saveObj || typeof saveObj !== "object") return new Set();
     const zones = new Set(["pier"]);
     for (const arr of [saveObj.unlockedZones, saveObj.discoveredZones]) {
       if (Array.isArray(arr)) {
@@ -140,7 +140,12 @@
     if (owned.includes("river_cat_3")) { zones.add("lake"); zones.add("river"); }
     if (owned.includes("coastal_dory_4")) { zones.add("lake"); zones.add("river"); zones.add("coast"); }
     if (owned.includes("deep_trawler_5")) { zones.add("lake"); zones.add("river"); zones.add("coast"); zones.add("ocean"); }
+    return zones;
+  }
 
+  function computeFishingUnlockedIds(saveObj) {
+    if (!saveObj || typeof saveObj !== "object") return [];
+    const zones = getFishingZones(saveObj);
     const pearls = Number(saveObj.pearls) || 0;
     let totalShinies = 0;
     let caughtSpecies = 0;
@@ -733,6 +738,10 @@
         try { await this.client.auth.signOut(); } catch (_) {}
       }
       clearAllAuthKeys();
+      // Themes the games remember from the account that is leaving
+      for (const k of ["petes_pretzels_crossgame_fishing_themes_v1", "flyfishing_crossgame_themes_v1"]) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
       this.user = null;
       this.session = null;
       this.inRecoveryMode = false;
@@ -776,7 +785,8 @@
         if (!pretzRes.error) this.achievements.pretzels = ids(pretzSave && pretzSave.unlockedAchievements);
         if (!wingRes.error) {
           const awards = (wingRes.data && wingRes.data.awards) || {};
-          this.wingsUnlocked = new Set(ALL_WINGS_IDS.filter((id) => awards[WINGS_THEME_RULES[id].award]));
+          const zones = getFishingZones(fishSave); // some classics can also be earned by reaching a Fly Fishing island
+          this.wingsUnlocked = new Set(ALL_WINGS_IDS.filter((id) => awards[WINGS_THEME_RULES[id].award] || zones.has(WINGS_THEME_RULES[id].zone)));
           this.achievements.wings = Object.keys(awards).filter((id) => awards[id]);
         }
         this.lastSyncedAt = Date.now();

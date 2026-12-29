@@ -48,7 +48,7 @@
     { id: "wh-sauce", name: "Hot Sauce Diner", note: "Dripping sauce", fx: ["sauce", "embers"], bg: "#1d0705", surface: "#2b0d09", card: "#3a140d", hover: "#4d1c12", accent: "#ff7a2f", ink: "#240a02", text: "#fff0df", muted: "#cf9479", warm: "#ffc23d" },
     { id: "wh-moon", name: "Golden Wing", note: "Wings on the Moon", fx: ["moonwings", "stars", "sparkles"], bg: "#0c0b13", surface: "#17151f", card: "#22202d", hover: "#302c3e", accent: "#ffcf4a", ink: "#1e1502", text: "#fff6d8", muted: "#b3a98c", warm: "#fff0b0" }
   ];
-  const DEFAULT_THEME = "amber";
+  const DEFAULT_THEME = "meteors";
   // Calm / cozy themes that intentionally stay serene and non-reactive even on FX: HIGH
   const CHILL_THEMES = new Set(["amber", "cloud", "frost", "tide", "zone"]);
   const SITES = [
