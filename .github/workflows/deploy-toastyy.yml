@@ -119,6 +119,22 @@ jobs:
           unzip -q wing-hero-tmp/wing-hero-web.zip -d wing-hero-tmp/site
           test -s wing-hero-tmp/site/index.html
           mv wing-hero-tmp/site dist/wing-hero
+          # Like the other games: the site page with the top bar at index.html, the game inside it at game.html
+          mv dist/wing-hero/index.html dist/wing-hero/game.html
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("dist/fly-fishing/index.html").read_text(encoding="utf-8")
+          # Added to a home screen, Wing Hero opens like an app
+          app = (
+              '<link rel="manifest" href="/wing-hero/manifest.json">'
+              '<link rel="apple-touch-icon" href="/wing-hero/index.apple-touch-icon.png">'
+              '<meta name="apple-mobile-web-app-capable" content="yes">'
+              '<meta name="mobile-web-app-capable" content="yes">'
+              '<meta name="apple-mobile-web-app-title" content="Wing Hero">'
+              '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+          )
+          Path("dist/wing-hero/index.html").write_text(page.replace("</head>", app + "\n</head>", 1), encoding="utf-8")
+          PY
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

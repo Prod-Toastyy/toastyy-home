@@ -112,6 +112,18 @@
     "rgb-rainbow":     { requiresAllAchievements: true,         label: "All Achievements" }
   };
 
+  // Wing Hero achievements (wing_saves.save_data.awards). The game never takes one back, not even on START OVER.
+  const WINGS_THEME_RULES = {
+    "amber": { award: "first_day", label: "Wing Hero: Opening Day" },
+    "wh-sauce": { award: "combo20", label: "Wing Hero: On Fire" },
+    "tide": { award: "crown", label: "Wing Hero: Perfect Day" },
+    "synth": { award: "rio", label: "Wing Hero: Passport" },
+    "cloud": { award: "stars50", label: "Wing Hero: Star Chef" },
+    "storm": { award: "wings1000", label: "Wing Hero: Wing Machine" },
+    "velvet": { award: "combo50", label: "Wing Hero: Untouchable" },
+    "wh-moon": { award: "moon", label: "Wing Hero: Beat level 100" }
+  };
+  const ALL_WINGS_IDS = Object.keys(WINGS_THEME_RULES);
   const ALL_FISHING_IDS = Object.keys(FISHING_THEME_RULES);
   const ALL_PRETZELS_IDS = Object.keys(PRETZELS_THEME_RULES);
 
@@ -209,6 +221,7 @@
     PRETZELS_THEME_RULES,
     ALL_FISHING_IDS,
     ALL_PRETZELS_IDS,
+    ALL_WINGS_IDS,
 
     client: null,
     user: null,
@@ -223,7 +236,10 @@
     lastError: "",
     fishingUnlocked: new Set(),
     pretzelsUnlocked: new Set(),
+    wingsUnlocked: new Set(),
+    achievements: { pretzels: [], fishing: [], wings: [] }, // earned ids per game
     secretUnlocked: false,
+    bootDone: null, // resolves once a stored login has been checked
     _initPromise: null,
     _profilePromise: null,
     _listeners: new Set(),
@@ -303,12 +319,14 @@
     getLockLabel(themeId) {
       if (FISHING_THEME_RULES[themeId]) return FISHING_THEME_RULES[themeId].label;
       if (PRETZELS_THEME_RULES[themeId]) return PRETZELS_THEME_RULES[themeId].label;
+      if (WINGS_THEME_RULES[themeId]) return WINGS_THEME_RULES[themeId].label;
       return "Sign in & earn in-game";
     },
 
     isGameThemeUnlocked(themeId) {
       if (FISHING_THEME_RULES[themeId]) return this.fishingUnlocked.has(themeId);
       if (PRETZELS_THEME_RULES[themeId]) return this.pretzelsUnlocked.has(themeId);
+      if (WINGS_THEME_RULES[themeId]) return this.wingsUnlocked.has(themeId);
       return false;
     },
 
@@ -331,6 +349,10 @@
         if (!parsed || (userId && parsed.userId !== userId)) return false;
         this.fishingUnlocked = new Set(Array.isArray(parsed.fishing) ? parsed.fishing : []);
         this.pretzelsUnlocked = new Set(Array.isArray(parsed.pretzels) ? parsed.pretzels : []);
+        this.wingsUnlocked = new Set(Array.isArray(parsed.wings) ? parsed.wings : []);
+        for (const k of Object.keys(this.achievements)) {
+          this.achievements[k] = Array.isArray(parsed.achievements && parsed.achievements[k]) ? parsed.achievements[k] : [];
+        }
         this.lastSyncedAt = Number(parsed.at) || 0;
         const allEarned = ALL_FISHING_IDS.every((id) => this.fishingUnlocked.has(id)) &&
           ALL_PRETZELS_IDS.every((id) => this.pretzelsUnlocked.has(id));
@@ -347,7 +369,9 @@
           userId,
           at: this.lastSyncedAt || Date.now(),
           fishing: Array.from(this.fishingUnlocked),
-          pretzels: Array.from(this.pretzelsUnlocked)
+          pretzels: Array.from(this.pretzelsUnlocked),
+          wings: Array.from(this.wingsUnlocked),
+          achievements: this.achievements
         }));
       } catch (_) {}
     },
@@ -355,6 +379,8 @@
     _clearUnlocks() {
       this.fishingUnlocked = new Set();
       this.pretzelsUnlocked = new Set();
+      this.wingsUnlocked = new Set();
+      this.achievements = { pretzels: [], fishing: [], wings: [] };
       this.lastSyncedAt = 0;
       this._applySecretStatus(false);
       try { localStorage.removeItem(SYNC_CACHE_KEY); } catch (_) {}
@@ -465,7 +491,7 @@
         this._loadCachedUnlocks(null);
         this._loadCachedProfile(null);
         this._emit("cached");
-        this.init();
+        this.bootDone = this.init();
       } else if (hasPendingRecoveryInUrl()) {
         this.init();
       } else {
@@ -646,7 +672,7 @@
 
     async sendPasswordReset(email) {
       if (!(await this.init())) throw new Error("Login service is unavailable right now.");
-      const redirectTo = window.location.origin + window.location.pathname;
+      const redirectTo = window.location.origin + "/";
       const { error } = await this.client.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
       return true;
@@ -722,7 +748,7 @@
       this._emit("sync_start");
 
       try {
-        const [fishRes, pretzRes] = await Promise.all([
+        const [fishRes, pretzRes, wingRes] = await Promise.all([
           this.client
             .from("fishing_saves")
             .select("save_data,updated_at")
@@ -732,6 +758,11 @@
             .from("player_saves")
             .select("save_data,updated_at")
             .eq("user_id", this.user.id)
+            .maybeSingle(),
+          this.client
+            .from("wing_saves")
+            .select("awards:save_data->awards")
+            .eq("user_id", this.user.id)
             .maybeSingle()
         ]);
 
@@ -740,6 +771,14 @@
 
         this.fishingUnlocked = new Set(computeFishingUnlockedIds(fishSave));
         this.pretzelsUnlocked = new Set(computePretzelsUnlockedIds(pretzSave));
+        const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === "string") : []);
+        if (!fishRes.error) this.achievements.fishing = ids(fishSave && fishSave.achievements);
+        if (!pretzRes.error) this.achievements.pretzels = ids(pretzSave && pretzSave.unlockedAchievements);
+        if (!wingRes.error) {
+          const awards = (wingRes.data && wingRes.data.awards) || {};
+          this.wingsUnlocked = new Set(ALL_WINGS_IDS.filter((id) => awards[WINGS_THEME_RULES[id].award]));
+          this.achievements.wings = Object.keys(awards).filter((id) => awards[id]);
+        }
         this.lastSyncedAt = Date.now();
 
         const allEarned = ALL_FISHING_IDS.every((id) => this.fishingUnlocked.has(id)) &&
@@ -754,6 +793,7 @@
           ok: true,
           fishingCount: this.fishingUnlocked.size,
           pretzelsCount: this.pretzelsUnlocked.size,
+          wingsCount: this.wingsUnlocked.size,
           secretUnlocked: this.secretUnlocked
         };
       } catch (err) {

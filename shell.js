@@ -37,6 +37,17 @@
       frameSrc: "/petes-pretzels/game.html",
       title: "Pete's Pretzels",
       favicon: "/petes-pretzels/icon-192.png"
+    },
+    // Wing Hero has its own music, so the site's player stays away. Its login and cloud save run out here (game-cloud.js).
+    wings: {
+      id: "wings",
+      path: "/wing-hero/",
+      frameSrc: "/wing-hero/game.html",
+      title: "Wing Hero",
+      favicon: "/wing-hero/index.icon.png",
+      noMusic: true,
+      shellLogin: true,
+      viewport: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     }
   };
 
@@ -46,26 +57,29 @@
       const go = (params.get("go") || "").toLowerCase();
       if (go === "fishing" || go === "fly-fishing") return "fishing";
       if (go === "pretzels" || go === "petes-pretzels") return "pretzels";
+      if (go === "wings" || go === "wing-hero") return "wings";
       if (go === "store" || go === "shop") return "store";
     } catch (_) {}
     const p = (location.pathname || "/").toLowerCase();
     if (/^\/fly-fishing(\/|$)/.test(p)) return "fishing";
+    if (/^\/wing-hero(\/|$)/.test(p)) return "wings";
     if (/^\/petes-pretzels(\/|$)/.test(p)) return "pretzels";
     if (/^\/store(\/|$)/.test(p)) return "store";
     return "home";
   }
 
   const initialRoute = detectRouteFromLocation();
+  const quietStart = initialRoute === "home" || Boolean(ROUTES[initialRoute].noMusic);
 
   // Configure the single persistent Music Deck BEFORE ToastyyFX mounts #toastyy-bar
   window.TOASTYY_MUSIC_CONFIG = {
     modes: ["ambient", "beats"],
-    defaultMode: initialRoute === "home" ? "beats" : "ambient",
+    defaultMode: quietStart ? "beats" : "ambient",
     prefsKey: "toastyy_music_deck_v2",
     legacyVolKey: "toastyy_music_vol_v1",
     defaultVolume: 65,
-    defaultUserPaused: initialRoute === "home",
-    autoPlayOnFirstGesture: initialRoute !== "home",
+    defaultUserPaused: quietStart,
+    autoPlayOnFirstGesture: !quietStart,
     ambientTracks: [
       { src: "/music/painted_sky.mp3", label: "Painted Sky — Home Pier", zoneId: "pier", zoneName: "Home Pier" },
       { src: "/music/chill.mp3", label: "Chill — Home Pier", zoneId: "pier", zoneName: "Home Pier" },
@@ -85,6 +99,7 @@
   let frameEl = null;
   let faviconEl = null;
   let booted = false;
+  const defaultViewport = "width=device-width, initial-scale=1.0, viewport-fit=cover";
 
   function setFavicon(href) {
     if (!faviconEl) {
@@ -153,6 +168,9 @@
     currentRoute = target;
     document.documentElement.classList.toggle("shell-mode-game", isGame);
     document.documentElement.classList.toggle("shell-mode-store", target === "store");
+    document.documentElement.classList.toggle("shell-no-music", Boolean(cfg.noMusic));
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (viewport) viewport.setAttribute("content", cfg.viewport || defaultViewport);
 
     if (window.ToastyyFX) {
       if (typeof window.ToastyyFX.setCurrentRoute === "function") {
@@ -170,8 +188,11 @@
     }
 
     if (window.ToastyyMusicDeck) {
+      if (typeof window.ToastyyMusicDeck.setSuspended === "function") {
+        window.ToastyyMusicDeck.setSuspended(Boolean(cfg.noMusic));
+      }
       if (typeof window.ToastyyMusicDeck.setBarVisible === "function") {
-        window.ToastyyMusicDeck.setBarVisible(isGame);
+        window.ToastyyMusicDeck.setBarVisible(isGame && !cfg.noMusic);
       }
       if (typeof window.ToastyyMusicDeck.closeAllDropdowns === "function") {
         window.ToastyyMusicDeck.closeAllDropdowns();
@@ -295,6 +316,26 @@
       window.dispatchEvent(new CustomEvent("toastyy-auth-change", { detail: { reason } }));
     },
 
+    // Logging in or out from the top bar while Pete's or Fly Fishing runs. Both games share the login, so an open game would
+    // see the new account at once and upload whatever it has over that account's save. So save it, close it, change the
+    // login, then open it again: on start each game compares both saves and keeps the one that is further.
+    async withGameClosed(change) {
+      const route = loadedGameRoute;
+      if (!frameEl || !route || ROUTES[route].shellLogin) return change();
+      flushActiveGame();
+      await new Promise((resolve) => {
+        const done = () => { frameEl.removeEventListener("load", done); resolve(); };
+        frameEl.addEventListener("load", done);
+        setTimeout(done, 2000);
+        frameEl.src = "about:blank";
+      });
+      try {
+        return await change();
+      } finally {
+        if (currentRoute === route) frameEl.src = ROUTES[route].frameSrc;
+      }
+    },
+
     openUsernamePrompt(opts = {}) {
       if (window.ToastyyHomeUI && typeof window.ToastyyHomeUI.openUsernameModal === "function") {
         window.ToastyyHomeUI.openUsernameModal(opts);
@@ -326,7 +367,9 @@
       if (frameEl) {
         frameEl.addEventListener("load", () => {
           if (!ROUTES[currentRoute] || !ROUTES[currentRoute].frameSrc) return;
-          try { frameEl.contentWindow.focus(); } catch (_) {}
+          try {
+            if (!document.querySelector(".toast-modal-backdrop.open")) frameEl.contentWindow.focus();
+          } catch (_) {}
           if (window.ToastyyMusicDeck && typeof window.ToastyyMusicDeck.refreshThemeColors === "function") {
             setTimeout(() => window.ToastyyMusicDeck.refreshThemeColors(), 40);
           }

@@ -42,14 +42,19 @@
     { id: "glacial",         name: "Glacial Cryo Frost", note: "Cryo crystals",     fx: ["cryo", "snow", "stars"],        bg: "#0b131c", surface: "#121e2b", card: "#18283a", hover: "#21364f", accent: "#7cc4fa", ink: "#08121c", text: "#e6f2ff", muted: "#8fb0d1", warm: "#b8ecff" },
     { id: "gold-solid",      name: "Solid Gold UI",      note: "Liquid gold",       fx: ["goldrays", "golddust", "sparkles"], bg: "#1b1404", surface: "#281e06", card: "#362808", hover: "#47350b", accent: "#ffd23f", ink: "#1c1402", text: "#fff1b8", muted: "#d4b456", warm: "#ffe066" },
     { id: "diamond-sparkly", name: "Diamond Sparkly",    note: "Prism diamonds",    fx: ["diamonds", "sparkles", "stars"], bg: "#08121c", surface: "#0e1f30", card: "#142b42", hover: "#1c3b59", accent: "#b8ecff", ink: "#06121c", text: "#f0faff", muted: "#9ec9e6", warm: "#ffffff" },
-    { id: "rgb-rainbow",     name: "Moving RGB Rainbow", note: "Spectrum prism",    fx: ["rainbow", "stars"],             bg: "#111018", surface: "#191724", card: "#221f30", hover: "#2e2a40", accent: "#ff5964", ink: "#120c14", text: "#f5f3ff", muted: "#b2a8cc", warm: "#ffd166" }
+    { id: "rgb-rainbow",     name: "Moving RGB Rainbow", note: "Spectrum prism",    fx: ["rainbow", "stars"],             bg: "#111018", surface: "#191724", card: "#221f30", hover: "#2e2a40", accent: "#ff5964", ink: "#120c14", text: "#f5f3ff", muted: "#b2a8cc", warm: "#ffd166" },
+
+    /* --- Wing Hero: one theme per restaurant, the last one for beating the game --- */
+    { id: "wh-sauce", name: "Hot Sauce Diner", note: "Dripping sauce", fx: ["sauce", "embers"], bg: "#1d0705", surface: "#2b0d09", card: "#3a140d", hover: "#4d1c12", accent: "#ff7a2f", ink: "#240a02", text: "#fff0df", muted: "#cf9479", warm: "#ffc23d" },
+    { id: "wh-moon", name: "Golden Wing", note: "Wings on the Moon", fx: ["moonwings", "stars", "sparkles"], bg: "#0c0b13", surface: "#17151f", card: "#22202d", hover: "#302c3e", accent: "#ffcf4a", ink: "#1e1502", text: "#fff6d8", muted: "#b3a98c", warm: "#fff0b0" }
   ];
   const DEFAULT_THEME = "amber";
   // Calm / cozy themes that intentionally stay serene and non-reactive even on FX: HIGH
   const CHILL_THEMES = new Set(["amber", "cloud", "frost", "tide", "zone"]);
   const SITES = [
     { id: "pretzels", name: "Pete's Pretzels", path: "/petes-pretzels/", url: "https://toastyy.art/petes-pretzels/" },
-    { id: "fishing",  name: "Fly Fishing",     path: "/fly-fishing/",    url: "https://toastyy.art/fly-fishing/" }
+    { id: "fishing",  name: "Fly Fishing",     path: "/fly-fishing/",    url: "https://toastyy.art/fly-fishing/" },
+    { id: "wings",    name: "Wing Hero",       path: "/wing-hero/",      url: "https://toastyy.art/wing-hero/" }
   ];
   const COOKIE_THEME = "toastyy_theme";
   const COOKIE_FX = "toastyy_fx";
@@ -97,6 +102,7 @@
       const p = u.pathname.replace(/\/+$/, "") || "/";
       if (p === "/fly-fishing" || p === "/fly-fishing/index.html" || p === "/fly-fishing/game.html") return "fishing";
       if (p === "/petes-pretzels" || p === "/petes-pretzels/index.html" || p === "/petes-pretzels/game.html") return "pretzels";
+      if (p === "/wing-hero" || p === "/wing-hero/index.html" || p === "/wing-hero/game.html") return "wings";
       if (p === "/store" || p === "/store/index.html") return "store";
       if ((p === "/" || p === "/index.html") && (host === "toastyy.art" || host === "www.toastyy.art" || sameOrigin)) return "home";
     } catch (_) {}
@@ -214,7 +220,14 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
 .tb-menu.open .tb-pop{display:block}
 .tb-pop a{display:block;padding:7px 10px;border-radius:6px}
 .tb-pop a:hover{background:var(--bg-card-hover,#1e3750)}
-.tb-pop a.is-current{color:var(--accent,#4ecdc4)}
+.tb-pop a.tb-game{padding:8px 12px;border:1px solid var(--border-strong,rgba(186,224,255,.28));border-radius:0;font-weight:700;color:var(--text-main,#e8f4f8);text-transform:none;letter-spacing:.04em;font-size:13px}
+.tb-pop a.tb-game+a.tb-game{margin-top:6px}
+.tb-pop a.tb-game small{display:block;margin-bottom:3px;font-size:10px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+#toastyy-bar .tb-auth{all:unset;box-sizing:border-box;cursor:pointer;flex-shrink:0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border:1px solid var(--accent,#4ecdc4);border-radius:4px;color:var(--accent,#4ecdc4);font:inherit;font-weight:700;letter-spacing:.06em;text-transform:none}
+#toastyy-bar .tb-auth:hover,#toastyy-bar .tb-auth:focus-visible{background:var(--accent,#4ecdc4);color:var(--bg-page,#0b0f14)}
+html.shell-no-music #toastyy-bar{padding-top:calc(4px + env(safe-area-inset-top,0px))}
+html.shell-no-music #toastyy-bar .tb-deck,html.shell-no-music #toastyy-bar .tb-extra{display:none}
+.tb-pop a.is-current,.tb-pop a.tb-game.is-current{color:var(--accent,#4ecdc4)}
 .tb-spacer{flex:1 1 8px;min-width:4px}
 .tb-deck{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;text-transform:none;letter-spacing:normal;color:var(--text-main,#e8f4f8)}
 #toastyy-bar button{min-height:auto}
@@ -225,6 +238,14 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
 @media (max-width:768px){
   #toastyy-bar{flex-wrap:nowrap;gap:8px;padding:4px max(10px,env(safe-area-inset-right,10px)) 4px max(10px,env(safe-area-inset-left,10px));font-size:10.5px;letter-spacing:.08em}
   .tb-nav{gap:10px;min-width:0}
+}
+@media (max-width:480px){
+  #toastyy-bar .tb-extra{display:none}
+  #toastyy-bar .tb-auth{max-width:96px}
+}
+@media (max-height:500px){
+  html.shell-no-music #toastyy-bar{min-height:30px;padding-top:calc(2px + env(safe-area-inset-top,0px));padding-bottom:2px}
+  html.shell-no-music #toastyy-bar .tb-auth{padding:2px 8px}
 }
 `;
 
@@ -940,6 +961,67 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
       }
     }
 
+    /* Wing Hero themes. Scenery stays low and dim so the page above it is easy to read. */
+    if (FX.names.includes("sauce")) {
+      const n = FX.mode === "low" ? 9 : 16;
+      ctx.fillStyle = rgba(accent, Math.min(0.75, 0.42 + rKick * 0.25));
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      const step = FX.w / n;
+      for (let i = 0; i < n; i++) {
+        const len = 16 + (0.5 + 0.5 * Math.sin(FX.t * (0.25 + (i % 3) * 0.09) + i * 2.4)) * (34 + (i * 37) % 46) + rBass * 18;
+        const x = i * step;
+        ctx.lineTo(x, 10);
+        ctx.quadraticCurveTo(x + step * 0.28, 10, x + step * 0.3, len);
+        ctx.arc(x + step * 0.5, len, step * 0.2, Math.PI, 0, true);
+        ctx.quadraticCurveTo(x + step * 0.72, 10, x + step, 10);
+      }
+      ctx.lineTo(FX.w, 0);
+      ctx.fill();
+    }
+
+    if (FX.names.includes("moonwings")) {
+      const r = Math.max(FX.w * 0.7, FX.h * 0.9), cx = FX.w * 0.5, cy = FX.h + r - Math.min(FX.h * 0.16, 130);
+      ctx.fillStyle = "#4a4757";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 12; i++) {
+        const x = ((i * 0.618 + 0.05) % 1) * FX.w;
+        const y = cy - Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx))) + 22 + (i * 29) % 70;
+        ctx.fillStyle = "#3a3746";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 16 + (i * 13) % 26, 5 + (i * 5) % 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // golden drumsticks float down
+      const n = Math.min(FX.mode === "low" ? 8 : 16, FX.particles.length);
+      for (let i = 0; i < n; i++) {
+        const p = FX.particles[i];
+        p.y += p.vy * (0.45 + rKick * 1.1) * dt;
+        if (p.y > FX.h + 26) { p.y = -26; p.x = Math.random() * FX.w; }
+        const s = 7 + p.r * 1.3;
+        ctx.save();
+        ctx.translate(p.x + Math.sin(FX.t * p.s * 0.6 + p.p) * 14, p.y);
+        ctx.rotate(FX.t * p.s * 0.35 + p.p);
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = "#fff3d6";
+        ctx.fillRect(-s * 0.16, s * 0.4, s * 0.32, s * 1.1);
+        for (const dx of [-0.2, 0.2]) { ctx.beginPath(); ctx.arc(dx * s, s * 1.55, s * 0.25, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.95);
+        ctx.bezierCurveTo(-s * 1.1, s * 0.3, -s * 0.95, -s * 1.15, 0, -s * 1.15);
+        ctx.bezierCurveTo(s * 0.95, -s * 1.15, s * 1.1, s * 0.3, 0, s * 0.95);
+        ctx.fill();
+        ctx.fillStyle = rgba("#ffffff", 0.5);
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.3, -s * 0.5, s * 0.14, s * 0.32, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     if (FX.names.includes("golddust")) {
       const gdSpd = 0.35 + rBass * 0.45 + rKick * 0.7;
       const gdBoost = rHigh * 0.35 + rKick * 0.3;
@@ -1125,17 +1207,18 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
     const bar = document.createElement("div");
     bar.id = "toastyy-bar";
     const links = SITES.map((s) =>
-      `<a href="${getRouteHref(s.id)}" data-toastyy-route="${s.id}" class="${s.id === current ? "is-current" : ""}">${s.name}</a>`
+      `<a href="${getRouteHref(s.id)}" data-toastyy-route="${s.id}" class="tb-game${s.id === current ? " is-current" : ""}"><small>Game</small>${s.name}</a>`
     ).join("");
     bar.innerHTML =
       `<div class="tb-nav">` +
         `<a class="tb-brand${current === "home" ? " is-current" : ""}" data-toastyy-route="home" href="${getRouteHref("home")}">toastyy.art</a>` +
-        `<div class="tb-menu"><button type="button" class="tb-games">Games ▾</button><div class="tb-pop">${links}<a href="/wing-hero/">Wing Hero</a></div></div>` +
-        `<a href="${getRouteHref("store")}" data-toastyy-route="store" class="${current === "store" ? "is-current" : ""}">Store</a>` +
-        `<a href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener">My Music</a>` +
+        `<div class="tb-menu"><button type="button" class="tb-games">Games ▾</button><div class="tb-pop">${links}</div></div>` +
+        `<a href="${getRouteHref("store")}" data-toastyy-route="store" class="tb-extra${current === "store" ? " is-current" : ""}">Store</a>` +
+        `<a class="tb-extra" href="https://soundcloud.com/cheftoasty" target="_blank" rel="noopener">My Music</a>` +
       `</div>` +
       `<span class="tb-spacer"></span>` +
-      `<div id="toastyy-bar-deck" class="tb-deck" aria-label="Music Player"></div>`;
+      `<div id="toastyy-bar-deck" class="tb-deck" aria-label="Music Player"></div>` +
+      `<button type="button" id="toastyy-bar-auth" class="tb-auth">Login</button>`;
     if (opts && opts.barTarget) {
       opts.barTarget.appendChild(bar);
     } else {
@@ -1153,6 +1236,9 @@ html:not([data-fx="off"]) body[data-ui-theme="diamond-sparkly"] .row-panel,html:
         menu.classList.remove("open");
         shell.navigate(a.dataset.toastyyRoute);
       }
+    });
+    bar.querySelector("#toastyy-bar-auth").addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("toastyy-open-auth"));
     });
     document.addEventListener("click", () => menu.classList.remove("open"));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.classList.remove("open"); });

@@ -700,6 +700,7 @@
   let pendingSubscribers = [];
   let pendingPulseTarget = null;
   let pendingBarVisible = null;
+  let pendingSuspended = false;
   let deckApi = null;
 
   function mountDeck(host) {
@@ -847,6 +848,8 @@
     let draggingXY = false;
     let suppressDocClickUntil = 0;
     let barVisible = true;
+    let suspended = false;       // a game with its own music is open (Wing Hero)
+    let resumeAfterSuspend = false;
     let customPulseTarget = null;
     const listeners = new Set();
 
@@ -1465,7 +1468,21 @@
       }
     }
 
+    function setSuspended(on) {
+      const next = Boolean(on);
+      if (next === suspended) return;
+      suspended = next;
+      if (suspended) {
+        resumeAfterSuspend = !audio.paused;
+        audio.pause();
+      } else if (resumeAfterSuspend) {
+        resumeAfterSuspend = false;
+        if (!state.userPaused && !state.muted) playCurrent();
+      }
+    }
+
     function playCurrent() {
+      if (suspended) return;
       if (document.hidden) {
         state.pausedForTab = true;
         return;
@@ -2595,6 +2612,7 @@
         savePrefs();
       },
       closeAllDropdowns,
+      setSuspended,
       setBarVisible(visible) {
         barVisible = Boolean(visible);
         if (!barVisible) closeAllDropdowns();
@@ -2622,6 +2640,7 @@
       customPulseTarget = pendingPulseTarget;
       pendingPulseTarget = null;
     }
+    if (pendingSuspended) setSuspended(true);
     if (pendingBarVisible !== null) {
       barVisible = pendingBarVisible;
       pendingBarVisible = null;
@@ -2800,6 +2819,10 @@
   apiProxy.setBarVisible = (v) => {
     if (deckApi) deckApi.setBarVisible(v);
     else pendingBarVisible = Boolean(v);
+  };
+  apiProxy.setSuspended = (v) => {
+    if (deckApi) deckApi.setSuspended(v);
+    else pendingSuspended = Boolean(v);
   };
 
   window.ToastyyMusicDeck = apiProxy;
